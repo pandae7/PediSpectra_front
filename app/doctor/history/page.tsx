@@ -139,6 +139,12 @@ export default function DoctorHistoryPage() {
                       View Full Details
                     </a>
                     <a
+                      href={`/doctor/prescription/${consult.id}`}
+                      className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-muted"
+                    >
+                      Prescription (PDF)
+                    </a>
+                    <a
                       href={`/doctor/messages/${consult.id}`}
                       className="flex items-center gap-1 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-medium text-primary hover:bg-primary/20"
                     >
