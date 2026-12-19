@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import {
   AlertTriangle,
-  Calendar,
   CheckCircle,
   Download,
   FileText,
@@ -14,6 +13,7 @@ import {
   Stethoscope,
 } from 'lucide-react'
 import { getConsultations, getDoctors, initializeMockData, type Consultation, type DoctorProfile } from '@/lib/mock-data'
+import { getPrescription } from '@/lib/prescription'
 import { Navbar } from '@/components/layout/navbar'
 import { Footer } from '@/components/layout/footer'
 import { ConsultAccessGate } from '@/components/patient/consult-access-gate'
@@ -47,26 +47,21 @@ function PatientPostConsultContent() {
     )
   }
 
-  // Mock post-consult data (in real app this comes from doctor's submission)
+  // Everything here comes from the prescription the doctor issued (demo sample if none was written).
+  const rx = getPrescription(consult)
   const postConsultData = {
-    diagnosis: 'Acute Viral Upper Respiratory Infection with reactive airway disease',
-    prescription: [
-      { name: 'Salbutamol Inhaler 100mcg', dosage: '2 puffs via spacer', frequency: 'SOS when wheezing', duration: 'As needed' },
-      { name: 'Budesonide Inhaler 100mcg', dosage: '1 puff via spacer', frequency: 'Twice daily', duration: '4 weeks' },
-      { name: 'Montelukast 4mg', dosage: '1 sachet', frequency: 'Once daily at bedtime', duration: '4 weeks' },
-      { name: 'Paracetamol Syrup', dosage: '5ml', frequency: 'SOS for fever >100.4°F', duration: 'As needed' },
-    ],
-    instructions: [
-      'Continue inhaler use even if child seems well — do not stop early',
-      'Maintain peak flow diary and bring to follow-up',
-      'Avoid cold air, dust, and smoke exposure',
-      'Rinse mouth with water after budesonide use',
-      'Ensure adequate fluid intake',
-    ],
-    followUp: 'Review in 2 weeks with peak flow readings. Earlier if symptoms worsen.',
-    summary: 'Child presented with 4-day history of cough and mild fever. Examination findings consistent with reactive airway disease. Started on controller therapy with low-dose ICS. Prognosis is good with compliance.',
+    diagnosis: rx.assessment,
+    prescription: rx.medicines.map((m) => ({
+      name: m.medicine,
+      dosage: m.dosage,
+      frequency: m.frequency,
+      duration: m.duration,
+      meal: m.meal === 'before' ? 'Before food' : m.meal === 'after' ? 'After food' : '',
+      instructions: m.instructions,
+    })),
+    instructions: rx.generalAdvice.split('\n').map((s) => s.trim()).filter(Boolean),
+    summary: [rx.hopi, rx.examFindings].filter(Boolean).join(' '),
   }
-
   return (
     <div className="min-h-screen bg-background">
       <Navbar showBack backHref="/patient/consultations" />
@@ -138,11 +133,13 @@ function PatientPostConsultContent() {
             {postConsultData.prescription.map((med, i) => (
               <div key={i} className="rounded-lg border border-border bg-background p-3">
                 <p className="font-medium text-foreground">{i + 1}. {med.name}</p>
-                <div className="mt-1 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
-                  <span>Dose: {med.dosage}</span>
-                  <span>Freq: {med.frequency}</span>
-                  <span>For: {med.duration}</span>
+                <div className="mt-1 grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:grid-cols-4">
+                  <span>Dose: {med.dosage || '-'}</span>
+                  <span>Freq: {med.frequency || '-'}</span>
+                  <span>For: {med.duration || '-'}</span>
+                  <span>{med.meal || ' '}</span>
                 </div>
+                {med.instructions && <p className="mt-1 text-xs text-foreground">{med.instructions}</p>}
               </div>
             ))}
           </div>
@@ -164,20 +161,13 @@ function PatientPostConsultContent() {
           </ul>
         </div>
 
-        {/* Follow-up */}
-        <div className="mb-4 rounded-xl border border-border bg-card p-5">
-          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Calendar className="h-4 w-4 text-primary" />
-            Follow-up
-          </h2>
-          <p className="text-sm text-foreground">{postConsultData.followUp}</p>
-        </div>
-
         {/* Summary */}
+        {postConsultData.summary && (
         <div className="mb-4 rounded-xl border border-border bg-card p-5">
           <h2 className="mb-2 text-sm font-semibold text-foreground">Doctor's Summary</h2>
           <p className="text-sm leading-relaxed text-muted-foreground">{postConsultData.summary}</p>
         </div>
+        )}
 
         {/* Rate & Actions */}
         <div className="rounded-xl border border-border bg-card p-5">
