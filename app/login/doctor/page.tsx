@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiDoctorLogin } from '@/components/doctor/api-doctor-login'
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -7,7 +9,7 @@ import { useDoctor } from '@/lib/doctor-context'
 import { isDoctorApproved } from '@/lib/mock-data'
 import { STATUS_LABEL } from '@/lib/doctor-verification'
 
-export default function DoctorLoginPage() {
+function MockDoctorLoginPage() {
   const router = useRouter()
   const { doctors, setCurrentDoctor } = useDoctor()
   const [selectedId, setSelectedId] = useState('')
@@ -78,4 +80,9 @@ export default function DoctorLoginPage() {
       </div>
     </div>
   )
+}
+
+// Backend mode (NEXT_PUBLIC_DATA_SOURCE=api) uses the real API; otherwise the localStorage demo.
+export default function DoctorLoginPage() {
+  return isApiMode() ? <ApiDoctorLogin /> : <MockDoctorLoginPage />
 }

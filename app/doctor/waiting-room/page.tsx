@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiDoctorWaitingRoom } from '@/components/doctor/api-doctor-waiting-room'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -41,7 +43,7 @@ function fmt(iso: string) {
   return new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 }
 
-export default function WaitingRoomPage() {
+function MockWaitingRoomPage() {
   const router = useRouter()
   const { currentDoctor, updateDoctor, logout } = useDoctor()
   const [adminNote, setAdminNote] = useState('')
@@ -354,4 +356,9 @@ export default function WaitingRoomPage() {
       </main>
     </div>
   )
+}
+
+// Backend mode (NEXT_PUBLIC_DATA_SOURCE=api) uses the real API; otherwise the localStorage demo.
+export default function WaitingRoomPage() {
+  return isApiMode() ? <ApiDoctorWaitingRoom /> : <MockWaitingRoomPage />
 }

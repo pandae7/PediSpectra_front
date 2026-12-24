@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiDoctorOnboarding } from '@/components/doctor/api-doctor-onboarding'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, CheckCircle, FileUp, Stethoscope } from 'lucide-react'
@@ -33,7 +35,7 @@ function Field({ label, required, hint, children }: { label: string; required?: 
   )
 }
 
-export default function DoctorOnboardingPage() {
+function MockDoctorOnboardingPage() {
   const router = useRouter()
   const { onboardDoctor } = useDoctor()
   const [step, setStep] = useState(0)
@@ -513,4 +515,9 @@ export default function DoctorOnboardingPage() {
       </div>
     </div>
   )
+}
+
+// Backend mode (NEXT_PUBLIC_DATA_SOURCE=api) uses the real API; otherwise the localStorage demo.
+export default function DoctorOnboardingPage() {
+  return isApiMode() ? <ApiDoctorOnboarding /> : <MockDoctorOnboardingPage />
 }
