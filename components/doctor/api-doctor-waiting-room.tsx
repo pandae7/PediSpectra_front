@@ -9,12 +9,10 @@ import {
   getReference,
   logout,
   markNotificationRead,
-  submitForReview,
   type ApiDoctorMe,
   type ApiNotification,
   type ApiReference,
 } from '@/lib/api/doctor-api'
-import { ApiDoctorDocuments } from './api-doctor-documents'
 
 const STATUS: Record<string, { label: string; icon: typeof Clock; cls: string }> = {
   unverified: { label: 'Upload your documents', icon: AlertCircle, cls: 'text-amber-500' },
@@ -27,18 +25,21 @@ const STATUS: Record<string, { label: string; icon: typeof Clock; cls: string }>
 
 const EDITABLE = ['unverified', 'changes_requested', 'rejected']
 
-/** Wait room against the backend: status, document upload, submit for review, alerts. */
+/** Wait room against the backend: status, submitted documents and alerts. Uploads live on /doctor/onboarding/documents. */
 export function ApiDoctorWaitingRoom() {
   const router = useRouter()
   const [me, setMe] = useState<ApiDoctorMe | null>(null)
   const [ref, setRef] = useState<ApiReference | null>(null)
   const [alerts, setAlerts] = useState<ApiNotification[]>([])
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
     try {
       const [d, n] = await Promise.all([getDoctorMe(), getNotifications()])
+      if (d.verification_status === 'unverified') {
+        router.replace('/doctor/onboarding/documents') // not submitted yet
+        return
+      }
       setMe(d)
       setAlerts(n)
       if (!ref) setRef(await getReference())
@@ -58,19 +59,6 @@ export function ApiDoctorWaitingRoom() {
   useEffect(() => {
     void load()
   }, [load])
-
-  const submit = async () => {
-    setBusy(true)
-    setError('')
-    try {
-      setMe(await submitForReview())
-      setAlerts(await getNotifications())
-    } catch (e) {
-      setError(errorMessage(e))
-    } finally {
-      setBusy(false)
-    }
-  }
 
   const signOut = async () => {
     await logout().catch(() => undefined)
@@ -128,37 +116,18 @@ export function ApiDoctorWaitingRoom() {
               <p className="text-sm text-muted-foreground">Your profile is live and parents can find you in search.</p>
             )}
 
-            {editable ? (
-              <>
-                {/* Upload step: shown until the application is submitted */}
-                <p className="text-sm text-muted-foreground">
-                  {me.verification_status === 'unverified'
-                    ? 'Last step: upload your documents, then submit them for verification.'
-                    : 'Replace the documents our team asked about, then resubmit.'}
-                </p>
-                <ApiDoctorDocuments
-                  types={ref.doctor_document_types}
-                  documents={me.documents}
-                  onUploaded={() => void load()}
-                />
-                <button
-                  onClick={submit}
-                  disabled={busy || me.missing_required_documents.length > 0}
-                  className="h-11 w-full rounded-lg bg-primary font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-                >
-                  {busy
-                    ? 'Submitting...'
-                    : me.verification_status === 'unverified'
-                      ? 'Submit for verification'
-                      : 'Resubmit for review'}
-                </button>
-                {me.missing_required_documents.length > 0 && (
-                  <p className="text-xs text-muted-foreground">Upload the documents marked * to submit.</p>
-                )}
-              </>
-            ) : (
-              /* Waiting state: read-only summary of what was sent */
-              <div className="border-t border-border pt-4">
+            {editable && (
+              /* changes_requested / rejected: the note is in the alerts; uploads happen on the documents page */
+              <button
+                onClick={() => router.push('/doctor/onboarding/documents')}
+                className="h-11 w-full rounded-lg bg-primary font-medium text-primary-foreground hover:opacity-90"
+              >
+                Update documents
+              </button>
+            )}
+
+            {/* Read-only summary of what was sent */}
+            <div className="border-t border-border pt-4">
                 <p className="mb-2 text-sm font-medium text-foreground">Documents you submitted</p>
                 <ul className="space-y-1.5">
                   {me.documents.map((d) => (
@@ -172,7 +141,6 @@ export function ApiDoctorWaitingRoom() {
                   ))}
                 </ul>
               </div>
-            )}
             {error && <p className="text-sm text-destructive">{error}</p>}
           </section>
 

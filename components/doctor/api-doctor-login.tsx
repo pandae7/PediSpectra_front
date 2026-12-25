@@ -42,7 +42,9 @@ export function ApiDoctorLogin() {
         setError('This email is not a doctor account.')
         return
       }
-      router.push(user.has_doctor_profile ? '/doctor/waiting-room' : '/doctor/onboarding')
+      if (!user.has_doctor_profile) router.push('/doctor/onboarding')
+      else if (user.verification_status === 'unverified') router.push('/doctor/onboarding/documents')
+      else router.push('/doctor/waiting-room')
     } catch (e) {
       setError(errorMessage(e))
     } finally {

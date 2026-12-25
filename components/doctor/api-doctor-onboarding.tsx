@@ -106,7 +106,7 @@ export function ApiDoctorOnboarding() {
         },
         agreements: agreements.map((a) => ({ document: a, version: ref.doctor_agreements[a] })),
       })
-      router.push('/doctor/waiting-room')
+      router.push('/doctor/onboarding/documents')
     } catch (e) {
       setError(errorMessage(e))
     } finally {
