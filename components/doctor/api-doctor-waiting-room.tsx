@@ -127,23 +127,51 @@ export function ApiDoctorWaitingRoom() {
             {me.verification_status === 'approved' && (
               <p className="text-sm text-muted-foreground">Your profile is live and parents can find you in search.</p>
             )}
-            <ApiDoctorDocuments
-              types={ref.doctor_document_types}
-              documents={me.documents}
-              disabled={!editable}
-              onUploaded={() => void load()}
-            />
-            {editable && (
-              <button
-                onClick={submit}
-                disabled={busy || me.missing_required_documents.length > 0}
-                className="h-11 w-full rounded-lg bg-primary font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-              >
-                {busy ? 'Submitting...' : me.verification_status === 'unverified' ? 'Submit for verification' : 'Resubmit for review'}
-              </button>
-            )}
-            {editable && me.missing_required_documents.length > 0 && (
-              <p className="text-xs text-muted-foreground">Upload the documents marked * to submit.</p>
+
+            {editable ? (
+              <>
+                {/* Upload step: shown until the application is submitted */}
+                <p className="text-sm text-muted-foreground">
+                  {me.verification_status === 'unverified'
+                    ? 'Last step: upload your documents, then submit them for verification.'
+                    : 'Replace the documents our team asked about, then resubmit.'}
+                </p>
+                <ApiDoctorDocuments
+                  types={ref.doctor_document_types}
+                  documents={me.documents}
+                  onUploaded={() => void load()}
+                />
+                <button
+                  onClick={submit}
+                  disabled={busy || me.missing_required_documents.length > 0}
+                  className="h-11 w-full rounded-lg bg-primary font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                >
+                  {busy
+                    ? 'Submitting...'
+                    : me.verification_status === 'unverified'
+                      ? 'Submit for verification'
+                      : 'Resubmit for review'}
+                </button>
+                {me.missing_required_documents.length > 0 && (
+                  <p className="text-xs text-muted-foreground">Upload the documents marked * to submit.</p>
+                )}
+              </>
+            ) : (
+              /* Waiting state: read-only summary of what was sent */
+              <div className="border-t border-border pt-4">
+                <p className="mb-2 text-sm font-medium text-foreground">Documents you submitted</p>
+                <ul className="space-y-1.5">
+                  {me.documents.map((d) => (
+                    <li key={d.id} className="flex items-center gap-2 text-sm">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+                      <span className="text-foreground">
+                        {ref.doctor_document_types.find((t) => t.code === d.document_type)?.label ?? d.document_type}
+                      </span>
+                      <span className="truncate text-muted-foreground">({d.original_filename})</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
             {error && <p className="text-sm text-destructive">{error}</p>}
           </section>

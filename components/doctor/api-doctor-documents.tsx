@@ -21,7 +21,11 @@ export function ApiDoctorDocuments({
   const [busy, setBusy] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  const current = (code: string) => documents.find((d) => d.document_type === code)
+  // Newest finished upload of this type (older ones are replaced).
+  const current = (code: string) =>
+    documents
+      .filter((d) => d.document_type === code && d.upload_status === 'uploaded')
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
 
   const pick = async (t: DocType, file: File | undefined) => {
     if (!file) return
@@ -61,8 +65,12 @@ export function ApiDoctorDocuments({
                 <span className="block text-sm font-medium text-foreground">
                   {t.label} {t.is_required && <span className="text-destructive">*</span>}
                 </span>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {uploaded ? doc.original_filename : `PDF, JPG or PNG, up to ${Math.round(t.max_size_bytes / 1048576)} MB`}
+                <span
+                  className={`block truncate text-xs ${uploaded ? 'font-medium text-primary' : 'text-muted-foreground'}`}
+                >
+                  {uploaded
+                    ? `Uploaded: ${doc.original_filename}`
+                    : `PDF, JPG or PNG, up to ${Math.round(t.max_size_bytes / 1048576)} MB`}
                 </span>
                 {doc?.review_note && <span className="block text-xs text-destructive">{doc.review_note}</span>}
               </span>
