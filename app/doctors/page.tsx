@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { searchDoctors, toDoctorProfile } from '@/lib/api/doctor-api'
 
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
@@ -36,7 +38,11 @@ function DoctorCard({ doc }: { doc: DoctorProfile }) {
           <h3 className="font-semibold text-foreground group-hover:text-primary">{doc.name}</h3>
           <p className="text-sm text-muted-foreground">{doc.subspeciality}</p>
           <div className="mt-2 flex items-center gap-3 text-sm">
-            <HeartRating value={doc.rating} showValue size="sm" />
+            {doc.rating > 0 ? (
+              <HeartRating value={doc.rating} showValue size="sm" />
+            ) : (
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">New</span>
+            )}
             <span className="text-muted-foreground">{doc.yearsExperience} yrs</span>
             <span className="text-muted-foreground">₹{getPlatformFee(doc.subspeciality)}</span>
           </div>
@@ -63,6 +69,13 @@ function DoctorsListContent() {
   const [showMobileFilters, setShowMobileFilters] = useState(false)
 
   useEffect(() => {
+    if (isApiMode()) {
+      // Backend mode: only real, approved doctors. No demo profiles.
+      searchDoctors()
+        .then((r) => setDoctors(r.items.map(toDoctorProfile)))
+        .catch(() => setDoctors([]))
+      return
+    }
     initializeMockData()
     setDoctors(getDoctors())
   }, [])

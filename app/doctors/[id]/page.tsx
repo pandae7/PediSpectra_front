@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { getPublicDoctor, toDoctorProfile } from '@/lib/api/doctor-api'
 
 import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
@@ -29,6 +31,14 @@ export default function DoctorProfilePage() {
   const [imgFailed, setImgFailed] = useState(false)
 
   useEffect(() => {
+    if (isApiMode()) {
+      // Backend mode: approved doctors only; unknown or unapproved IDs show "not found".
+      getPublicDoctor(doctorId)
+        .then((d) => setDoctor(toDoctorProfile(d)))
+        .catch(() => setDoctor(null))
+        .finally(() => setLoading(false))
+      return
+    }
     initializeMockData()
     const docs = getDoctors()
     const found = docs.find((d) => d.id === doctorId)
@@ -169,7 +179,7 @@ export default function DoctorProfilePage() {
                 <div className="flex items-center justify-between border-t border-border py-2 text-sm">
                   <span className="text-muted-foreground">Rating</span>
                   <span className="text-foreground">
-                    <HeartRating value={doctor.rating} showValue size="sm" />
+                    {doctor.rating > 0 ? <HeartRating value={doctor.rating} showValue size="sm" /> : 'New on One Roof'}
                   </span>
                 </div>
               </div>
@@ -204,7 +214,7 @@ export default function DoctorProfilePage() {
                     <p className="mt-1 text-sm italic text-primary/90 sm:text-base">{doctor.tagline}</p>
                   )}
                   <div className="mt-2 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-                    <HeartRating value={doctor.rating} showValue size="md" />
+                    {doctor.rating > 0 && <HeartRating value={doctor.rating} showValue size="md" />}
                     <span className="flex items-center gap-1.5">
                       <MapPin className="h-4 w-4" />
                       {doctor.city}
@@ -221,12 +231,19 @@ export default function DoctorProfilePage() {
                   <p className="text-2xl font-bold text-primary">₹{getPlatformFee(doctor.subspeciality)}</p>
                   <p className="text-xs text-muted-foreground">Video · {getConsultDuration(doctor.subspeciality)}</p>
                   <p className="mt-1 text-[11px] text-muted-foreground">Fee set by platform · Free follow-up within 3 days (GP) / 5 days (specialist) · Blood-report follow-up ₹250 within 10 days</p>
-                  <a
-                    href={`/booking/${doctor.id}`}
-                    className="mt-3 inline-flex h-11 items-center rounded-xl bg-primary px-5 font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-                  >
-                    Book Appointment
-                  </a>
+                  {isApiMode() ? (
+                    // Parent sign-in and booking open after WhatsApp OTP approval.
+                    <span className="mt-3 inline-flex h-11 items-center rounded-xl border border-border px-5 text-sm font-medium text-muted-foreground">
+                      Bookings open soon
+                    </span>
+                  ) : (
+                    <a
+                      href={`/booking/${doctor.id}`}
+                      className="mt-3 inline-flex h-11 items-center rounded-xl bg-primary px-5 font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                    >
+                      Book Appointment
+                    </a>
+                  )}
                 </div>
               </div>
 
