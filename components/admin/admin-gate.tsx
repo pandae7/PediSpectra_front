@@ -56,7 +56,15 @@ export function AdminGate({ children }: { children: ReactNode }) {
               <ShieldCheck className="h-5 w-5 text-primary" /> One Roof Pediatrics · Reviewer
             </Link>
             <div className="flex items-center gap-3 text-sm text-muted-foreground">
-              <span className="hidden sm:inline">{me.email}</span>
+              <nav className="flex items-center gap-1">
+                <Link href="/admin/doctors" className="rounded-lg px-3 py-2 hover:text-foreground">
+                  Applications
+                </Link>
+                <Link href="/admin/change-requests" className="rounded-lg px-3 py-2 hover:text-foreground">
+                  Change requests
+                </Link>
+              </nav>
+              <span className="hidden lg:inline">{me.email}</span>
               <button onClick={signOut} className="flex h-9 items-center gap-2 rounded-lg border border-border px-3 hover:text-foreground">
                 <LogOut className="h-4 w-4" /> Sign out
               </button>

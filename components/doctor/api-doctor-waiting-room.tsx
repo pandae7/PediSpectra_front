@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertCircle, Bell, CheckCircle2, Clock, LogOut, ShieldCheck, Stethoscope, XCircle } from 'lucide-react'
 import { ApiError, errorMessage } from '@/lib/api/client'
@@ -24,6 +24,7 @@ const STATUS: Record<string, { label: string; icon: typeof Clock; cls: string }>
 }
 
 const EDITABLE = ['unverified', 'changes_requested', 'rejected']
+const REFRESH_MS = 60_000
 
 /** Wait room against the backend: status, submitted documents and alerts. Uploads live on /doctor/onboarding/documents. */
 export function ApiDoctorWaitingRoom() {
@@ -32,6 +33,7 @@ export function ApiDoctorWaitingRoom() {
   const [ref, setRef] = useState<ApiReference | null>(null)
   const [alerts, setAlerts] = useState<ApiNotification[]>([])
   const [error, setError] = useState('')
+  const refLoaded = useRef(false)
 
   const load = useCallback(async () => {
     try {
@@ -42,7 +44,11 @@ export function ApiDoctorWaitingRoom() {
       }
       setMe(d)
       setAlerts(n)
-      if (!ref) setRef(await getReference())
+      setError('')
+      if (!refLoaded.current) {
+        setRef(await getReference())
+        refLoaded.current = true
+      }
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         router.replace('/login/doctor')
@@ -54,10 +60,25 @@ export function ApiDoctorWaitingRoom() {
       }
       setError(errorMessage(e))
     }
-  }, [ref, router])
+  }, [router])
 
+  // Check again every minute and whenever the doctor comes back to the tab, so an approval shows up
+  // without a manual reload.
   useEffect(() => {
     void load()
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load()
+    }, REFRESH_MS)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', onVisible)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', onVisible)
+    }
   }, [load])
 
   const signOut = async () => {
@@ -113,7 +134,15 @@ export function ApiDoctorWaitingRoom() {
               <p className="text-sm text-muted-foreground">Reviews usually take 1 to 2 working days. We will alert you here.</p>
             )}
             {me.verification_status === 'approved' && (
-              <p className="text-sm text-muted-foreground">Your profile is live and parents can find you in search.</p>
+              <>
+                <p className="text-sm text-muted-foreground">Your profile is live and parents can find you in search.</p>
+                <button
+                  onClick={() => router.push('/doctor/dashboard')}
+                  className="h-11 w-full rounded-lg bg-primary font-medium text-primary-foreground hover:opacity-90"
+                >
+                  Go to dashboard
+                </button>
+              </>
             )}
 
             {editable && (

@@ -1,6 +1,6 @@
 /** Admin (reviewer) calls: sign in, review queue, application detail, decisions. */
 import { apiFetch, setToken } from './client'
-import type { ApiMe, VerificationStatus } from './doctor-api'
+import type { ApiChangeRequest, ApiMe, VerificationStatus } from './doctor-api'
 
 export interface AdminQueueItem {
   id: string
@@ -70,4 +70,26 @@ export function decide(id: string, decision: AdminDecision, note?: string) {
     `/v1/admin/doctors/${id}/decision`,
     { method: 'POST', body: { decision, note: note?.trim() || undefined } },
   )
+}
+
+// --- change requests (approved doctors changing verified details) -------------------------------
+
+export type ChangeRequestStatus = ApiChangeRequest['status']
+
+export interface AdminChangeRequestItem extends ApiChangeRequest {
+  doctor_id: string
+  doctor_name: string
+  doctor_email: string | null
+}
+
+export function listChangeRequests(status: ChangeRequestStatus) {
+  return apiFetch<AdminChangeRequestItem[]>('/v1/admin/change-requests', { query: { status, limit: 200 } })
+}
+
+/** A note is required when rejecting. */
+export function decideChange(id: string, decision: 'approve' | 'reject', note?: string) {
+  return apiFetch<ApiChangeRequest>(`/v1/admin/change-requests/${id}/decision`, {
+    method: 'POST',
+    body: { decision, note: note?.trim() || undefined },
+  })
 }

@@ -69,6 +69,42 @@ export interface ApiDoctorMe {
   }[]
   documents: ApiDocument[]
   missing_required_documents: string[]
+  /** Signed link to the profile photo, valid about an hour. */
+  photo_url: string | null
+  pending_change_request: ApiChangeRequest | null
+}
+
+/** Fields a doctor changes straight away. Verified details go through a change request. */
+export interface DoctorProfileUpdate {
+  full_name?: string
+  years_experience?: number
+  pg_college?: string
+  working_hospital?: string
+  city?: string
+  languages?: string[]
+  bio?: string
+  profile_extras?: Record<string, unknown>
+}
+
+export interface ChangeRequestBody {
+  full_name?: string
+  working_hospital?: string
+  pg_college?: string
+  years_experience?: number
+  subspecialities?: { slug: string; is_primary: boolean }[]
+  registration?: { council_code: string; registration_number: string; registration_year: number }
+  reason?: string
+}
+
+export interface ApiChangeRequest {
+  id: string
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled'
+  requested_changes: Record<string, unknown>
+  previous_values: Record<string, unknown>
+  reason: string | null
+  review_note: string | null
+  created_at: string
+  reviewed_at: string | null
 }
 
 export interface ApiNotification {
@@ -94,6 +130,7 @@ export interface ApiDoctorPublic {
   subspecialities: { slug: string; name: string; is_primary: boolean; fee_paise: number | null }[]
   fee_paise: number | null
   fee_subspeciality: string | null
+  photo_url: string | null
 }
 
 export interface DoctorRegisterBody {
@@ -171,6 +208,36 @@ export async function uploadDoctorDocument(documentType: string, file: File) {
   return apiFetch<ApiDocument>(`/v1/doctors/me/documents/${start.document.id}/confirm`, { method: 'POST' })
 }
 
+export function updateDoctorProfile(body: DoctorProfileUpdate) {
+  return apiFetch<ApiDoctorMe>('/v1/doctors/me', { method: 'PATCH', body })
+}
+
+export async function uploadDoctorPhoto(file: File) {
+  const start = await apiFetch<{
+    document: ApiDocument
+    upload_url: string
+    upload_headers: Record<string, string>
+  }>('/v1/doctors/me/photo', {
+    method: 'POST',
+    body: { filename: file.name, content_type: file.type || 'application/octet-stream', size_bytes: file.size },
+  })
+  await uploadToSignedUrl(start.upload_url, file, start.upload_headers)
+  return apiFetch<ApiDoctorMe>(`/v1/doctors/me/photo/${start.document.id}/confirm`, { method: 'POST' })
+}
+
+export function removeDoctorPhoto() {
+  return apiFetch<void>('/v1/doctors/me/photo', { method: 'DELETE' })
+}
+
+/** Send verified-detail changes for review. A new request replaces any pending one. */
+export function requestChange(body: ChangeRequestBody) {
+  return apiFetch<ApiChangeRequest>('/v1/doctors/me/change-requests', { method: 'POST', body })
+}
+
+export function cancelChangeRequest(id: string) {
+  return apiFetch<void>(`/v1/doctors/me/change-requests/${id}`, { method: 'DELETE' })
+}
+
 export function submitForReview() {
   return apiFetch<ApiDoctorMe>('/v1/doctors/me/submit', { method: 'POST' })
 }
@@ -220,6 +287,7 @@ export function toDoctorProfile(d: ApiDoctorPublic): DoctorProfile {
     languages: d.languages,
     city: d.city ?? 'Online',
     bio: d.bio ?? '',
+    imageUrl: d.photo_url ?? undefined,
     tagline: textOf(x.tagline),
     laymanDescription: textOf(x.plain_language_description),
     interests: listOf(x.interests),

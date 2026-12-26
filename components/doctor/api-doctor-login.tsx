@@ -44,6 +44,7 @@ export function ApiDoctorLogin() {
       }
       if (!user.has_doctor_profile) router.push('/doctor/onboarding')
       else if (user.verification_status === 'unverified') router.push('/doctor/onboarding/documents')
+      else if (user.verification_status === 'approved') router.push('/doctor/dashboard')
       else router.push('/doctor/waiting-room')
     } catch (e) {
       setError(errorMessage(e))

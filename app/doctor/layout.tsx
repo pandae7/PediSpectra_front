@@ -32,14 +32,17 @@ function MockDoctorLayout({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
+/** Backend-mode pages. Each checks the login itself; dashboard and profile also require approval. */
+const API_PAGES = ['/doctor/onboarding', '/doctor/waiting-room', '/doctor/dashboard', '/doctor/profile']
+
 /**
- * Backend mode: onboarding and the wait room check the login themselves. The rest of the doctor
- * portal (dashboard, consultations, ...) still runs on demo data, so it sends doctors to the wait room.
+ * Backend mode: the rest of the doctor portal (consultations, availability, ...) still runs on demo
+ * data, so it sends doctors to the wait room. Approved doctors get a dashboard button there.
  */
 function ApiDoctorLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
-  const allowed = pathname.startsWith('/doctor/onboarding') || pathname.startsWith('/doctor/waiting-room')
+  const allowed = API_PAGES.some((p) => pathname.startsWith(p))
   useEffect(() => {
     if (!allowed) router.replace('/doctor/waiting-room')
   }, [allowed, router])

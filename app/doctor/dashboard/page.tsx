@@ -14,8 +14,10 @@ import {
 } from 'lucide-react'
 import { useDoctor } from '@/lib/doctor-context'
 import { ThemeSelector } from '@/components/ui/theme-selector'
+import { isApiMode } from '@/lib/api/client'
+import { ApiDoctorDashboard } from '@/components/doctor/api-doctor-dashboard'
 
-export default function DoctorDashboardPage() {
+function MockDoctorDashboardPage() {
   const router = useRouter()
   const { currentDoctor, logout, getUpcoming, getCompleted, isLoading } = useDoctor()
 
@@ -169,4 +171,9 @@ export default function DoctorDashboardPage() {
       </main>
     </div>
   )
+}
+
+// Backend mode (NEXT_PUBLIC_DATA_SOURCE=api) shows the live dashboard; otherwise the localStorage demo.
+export default function DoctorDashboardPage() {
+  return isApiMode() ? <ApiDoctorDashboard /> : <MockDoctorDashboardPage />
 }
