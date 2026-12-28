@@ -96,6 +96,11 @@ export function Footer() {
             <h3 className="text-sm font-semibold text-foreground">About</h3>
             <ul className="mt-4 space-y-2.5 text-sm">
               <li>
+                <a href="/privacy" className="text-muted-foreground transition-colors hover:text-primary">
+                  Privacy Policy
+                </a>
+              </li>
+              <li>
                 <a href="#" className="text-muted-foreground transition-colors hover:text-primary">
                   Blogs
                 </a>
