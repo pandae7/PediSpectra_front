@@ -9,18 +9,18 @@ const inputCls =
   'h-11 w-full rounded-lg border border-border bg-background px-3 text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20'
 
 const AGREEMENT_LABELS: Record<string, React.ReactNode> = {
-  doctor_terms: 'I have read and accept the Doctor Terms and Conditions.',
-  doctor_data_consent: (
-    <>
-      I consent to One Roof Pediatrics processing my professional and identity data to verify and list me, as
-      described in the{' '}
-      <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
-        Privacy Policy
-      </a>
-      .
-    </>
-  ),
-  doctor_truth_declaration: 'I confirm the details and documents I submit are true and belong to me.',
+  // Wording follows section 13 of the Doctor Consent, Terms of Engagement and Confidentiality
+  // Agreement. Keys are the backend statement codes.
+  info_accurate: 'I confirm all submitted qualifications, registration details, and documents are accurate and authentic.',
+  registration_active:
+    'I hold active NMC/State Medical Council registration and will report changes within 24 hours.',
+  insurance_valid:
+    'I maintain valid teleconsultation professional indemnity insurance and will renew before expiry.',
+  compliance:
+    'I will comply with the Telemedicine Practice Guidelines (2020), NMC ethics, DPDPA (2023) / DPDP Rules (2025), and One Roof SOPs.',
+  confidentiality_terms:
+    'I accept the confidentiality, breach-reporting, retention carve-out, and non-solicitation terms in Section 8.',
+  terms_read: 'I have read and agree to these Terms of Engagement and have received a copy for my records.',
 }
 
 function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
@@ -112,7 +112,7 @@ export function ApiDoctorOnboarding() {
           registration_number: form.registration_number.trim(),
           registration_year: Number(form.registration_year),
         },
-        agreements: agreements.map((a) => ({ document: a, version: ref.doctor_agreements[a] })),
+        agreements: agreements.map((a) => ({ statement: a, version: ref.doctor_agreements[a] })),
       })
       router.push('/doctor/onboarding/documents')
     } catch (e) {
@@ -218,6 +218,13 @@ export function ApiDoctorOnboarding() {
                 {AGREEMENT_LABELS[a] ?? a}
               </label>
             ))}
+            <p className="text-xs text-muted-foreground">
+              How we handle your data is described in our{' '}
+              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
+                Privacy Policy
+              </a>
+              .
+            </p>
           </div>
 
           {error && <p className="text-sm text-destructive">{error}</p>}
