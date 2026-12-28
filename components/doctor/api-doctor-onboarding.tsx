@@ -8,10 +8,18 @@ import { getMe, getReference, registerDoctor, type ApiReference } from '@/lib/ap
 const inputCls =
   'h-11 w-full rounded-lg border border-border bg-background px-3 text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20'
 
-const AGREEMENT_LABELS: Record<string, string> = {
+const AGREEMENT_LABELS: Record<string, React.ReactNode> = {
   doctor_terms: 'I have read and accept the Doctor Terms and Conditions.',
-  doctor_data_consent:
-    'I consent to One Roof Pediatrics processing my professional and identity data to verify and list me.',
+  doctor_data_consent: (
+    <>
+      I consent to One Roof Pediatrics processing my professional and identity data to verify and list me, as
+      described in the{' '}
+      <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
+        Privacy Policy
+      </a>
+      .
+    </>
+  ),
   doctor_truth_declaration: 'I confirm the details and documents I submit are true and belong to me.',
 }
 
