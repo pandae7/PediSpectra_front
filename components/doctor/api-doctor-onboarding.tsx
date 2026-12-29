@@ -1,9 +1,9 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Stethoscope } from 'lucide-react'
+import { FileText, Stethoscope } from 'lucide-react'
 import { ApiError, errorMessage } from '@/lib/api/client'
-import { getMe, getReference, registerDoctor, type ApiReference } from '@/lib/api/doctor-api'
+import { getLegalDocument, getMe, getReference, registerDoctor, type ApiReference } from '@/lib/api/doctor-api'
 
 const inputCls =
   'h-11 w-full rounded-lg border border-border bg-background px-3 text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20'
@@ -77,6 +77,31 @@ export function ApiDoctorOnboarding() {
       }
     })()
   }, [router])
+
+  const [docBusy, setDocBusy] = useState(false)
+  const [docError, setDocError] = useState('')
+
+  // The PDF link is signed and short-lived, so fetch it on click. The tab is opened first (in the
+  // click itself) so pop-up blockers allow it, then pointed at the PDF once the link arrives.
+  const openAgreement = async () => {
+    setDocError('')
+    const tab = window.open('', '_blank')
+    setDocBusy(true)
+    try {
+      const doc = await getLegalDocument('doctor_agreement')
+      if (tab) {
+        tab.opener = null
+        tab.location.href = doc.download_url
+      } else {
+        window.location.href = doc.download_url
+      }
+    } catch (e) {
+      tab?.close()
+      setDocError(errorMessage(e))
+    } finally {
+      setDocBusy(false)
+    }
+  }
 
   const year = new Date().getFullYear()
   const agreements = ref ? Object.keys(ref.doctor_agreements) : []
@@ -212,19 +237,35 @@ export function ApiDoctorOnboarding() {
           </div>
 
           <div className="space-y-3 border-t border-border pt-5">
+            <div className="rounded-lg border border-border bg-background p-4 text-sm">
+              <p className="font-medium text-foreground">Before you tick the boxes, please read:</p>
+              <ul className="mt-2 space-y-1.5">
+                <li className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-primary" />
+                  <button
+                    type="button"
+                    onClick={openAgreement}
+                    disabled={docBusy}
+                    className="text-primary underline underline-offset-2 disabled:opacity-60"
+                  >
+                    {docBusy ? 'Opening...' : 'Doctor Consent, Terms of Engagement and Confidentiality Agreement (PDF)'}
+                  </button>
+                </li>
+                <li className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-primary" />
+                  <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
+                    Privacy Policy
+                  </a>
+                </li>
+              </ul>
+              {docError && <p className="mt-2 text-xs text-destructive">{docError}</p>}
+            </div>
             {agreements.map((a) => (
               <label key={a} className="flex cursor-pointer items-start gap-3 text-sm text-foreground">
                 <input type="checkbox" className="mt-1" checked={!!agreed[a]} onChange={(e) => setAgreed({ ...agreed, [a]: e.target.checked })} />
                 {AGREEMENT_LABELS[a] ?? a}
               </label>
             ))}
-            <p className="text-xs text-muted-foreground">
-              How we handle your data is described in our{' '}
-              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
-                Privacy Policy
-              </a>
-              .
-            </p>
           </div>
 
           {error && <p className="text-sm text-destructive">{error}</p>}
