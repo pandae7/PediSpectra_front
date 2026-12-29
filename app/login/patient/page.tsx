@@ -36,6 +36,7 @@ function PatientLoginContent() {
   const [parentName, setParentName] = useState('')
   const [secondaryValue, setSecondaryValue] = useState('')
   const [city, setCity] = useState('')
+  const [privacyAccepted, setPrivacyAccepted] = useState(false)
   const [children, setChildren] = useState<Child[]>([emptyChild()])
   const [baseline, setBaseline] = useState<Record<string, { weight: string; height: string }>>({})
 
@@ -58,6 +59,7 @@ function PatientLoginContent() {
   }
 
   const isSignupValid =
+    privacyAccepted &&
     parentName.trim().length > 0 &&
     children.length > 0 &&
     children.every((c) => c.name.trim().length > 0 && isValidDob(c.dob ?? '') && c.sex) &&
@@ -214,6 +216,13 @@ function PatientLoginContent() {
               >
                 Continue
               </button>
+              <p className="text-center text-xs text-muted-foreground">
+                We send your login code by {identifierType === 'phone' ? 'WhatsApp' : 'email'}. See our{' '}
+                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
+                  Privacy Policy
+                </a>
+                .
+              </p>
             </div>
           )}
 
@@ -392,6 +401,22 @@ function PatientLoginContent() {
                 </button>
               </div>
 
+              <label className="flex cursor-pointer items-start gap-3 text-sm text-foreground">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={privacyAccepted}
+                  onChange={(e) => setPrivacyAccepted(e.target.checked)}
+                />
+                <span>
+                  I am the parent or legal guardian, and I consent to One Roof Pediatrics processing my and my
+                  child&apos;s personal data as described in the{' '}
+                  <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
+                    Privacy Policy
+                  </a>
+                  .
+                </span>
+              </label>
               <button
                 onClick={handleSignup}
                 disabled={!isSignupValid}

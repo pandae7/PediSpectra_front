@@ -143,7 +143,7 @@ export interface DoctorRegisterBody {
   phone?: string
   subspecialities: { slug: string; is_primary: boolean }[]
   registration: { council_code: string; registration_number: string; registration_year: number }
-  agreements: { document: string; version: string }[]
+  agreements: { statement: string; version: string }[]
 }
 
 // --- auth ---------------------------------------------------------------------------------------
