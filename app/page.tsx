@@ -34,7 +34,7 @@ import { Footer } from '@/components/layout/footer'
 import { HospitalsMarquee } from '@/components/layout/hospitals-marquee'
 import { NewsCarousel } from '@/components/layout/news-carousel'
 import { SymptomChat } from '@/components/triage/symptom-chat'
-import { usePatient } from '@/lib/patient-context'
+import { useAccount } from '@/lib/api/use-account'
 import { cn } from '@/lib/utils'
 
 // Aligned with the finalized clinical roster + friendly copy in lib/mock-data.ts
@@ -114,7 +114,7 @@ const BENEFITS = [
 
 export default function LandingPage() {
   const router = useRouter()
-  const { currentPatient, logout } = usePatient()
+  const account = useAccount()
   const [searchQuery, setSearchQuery] = useState('')
   const [scrolled, setScrolled] = useState(false)
   const [heroLoaded, setHeroLoaded] = useState(false)
@@ -147,7 +147,7 @@ export default function LandingPage() {
   }, [])
 
   const handleSignOut = () => {
-    logout()
+    account.signOut()
     setProfileOpen(false)
     router.push('/')
   }
@@ -250,7 +250,7 @@ export default function LandingPage() {
                 My Consultations
               </a>
               {/* Patient login / profile control */}
-              {currentPatient ? (
+              {account.name ? (
                 <div ref={profileRef} className="relative">
                   <button
                     onClick={() => setProfileOpen(!profileOpen)}
@@ -270,14 +270,14 @@ export default function LandingPage() {
                     aria-expanded={profileOpen}
                   >
                     <User className="h-4 w-4" />
-                    <span>{currentPatient.parentName.split(' ')[0]}</span>
+                    <span>{account.name.split(' ')[0]}</span>
                     <ChevronDown className="h-3.5 w-3.5" />
                   </button>
 
                   {profileOpen && (
                     <div className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-border bg-card p-2 shadow-xl">
                       <a
-                        href="/patient/profile"
+                        href={account.profileHref}
                         onClick={() => setProfileOpen(false)}
                         className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-foreground transition-colors hover:bg-accent"
                       >
@@ -317,7 +317,7 @@ export default function LandingPage() {
             {/* Mobile nav */}
             <div className="flex items-center gap-2 md:hidden">
               {/* Patient login / profile control */}
-              {currentPatient ? (
+              {account.name ? (
                 <div ref={profileRefMobile} className="relative">
                   <button
                     onClick={() => setProfileOpen(!profileOpen)}
@@ -342,7 +342,7 @@ export default function LandingPage() {
                   {profileOpen && (
                     <div className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-border bg-card p-2 shadow-xl">
                       <a
-                        href="/patient/profile"
+                        href={account.profileHref}
                         onClick={() => setProfileOpen(false)}
                         className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-foreground transition-colors hover:bg-accent"
                       >

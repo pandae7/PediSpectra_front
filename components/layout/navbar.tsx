@@ -8,6 +8,7 @@ import { useState, useRef, useEffect } from 'react'
 import { cn } from '@/lib/utils'
 import { usePatient } from '@/lib/patient-context'
 import { ChildSwitcher } from '@/components/layout/child-switcher'
+import { useAccount } from '@/lib/api/use-account'
 
 interface NavbarProps {
   showBack?: boolean
@@ -20,7 +21,10 @@ export function Navbar({ showBack = false, backHref, backLabel = 'Back' }: Navba
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const profileRef = useRef<HTMLDivElement>(null)
-  const { currentPatient, activeChild, logout } = usePatient()
+  const { currentPatient, activeChild } = usePatient()
+  const account = useAccount()
+  // Demo-only parts (growth chart, demo child switcher) are hidden in backend mode.
+  const demo = !account.api && !!currentPatient
 
   // Close profile dropdown on outside click
   useEffect(() => {
@@ -42,7 +46,7 @@ export function Navbar({ showBack = false, backHref, backLabel = 'Back' }: Navba
   }
 
   const handleSignOut = () => {
-    logout()
+    account.signOut()
     setProfileOpen(false)
     router.push('/')
   }
@@ -76,12 +80,12 @@ export function Navbar({ showBack = false, backHref, backLabel = 'Back' }: Navba
           <a href="/doctors" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
             Doctors
           </a>
-          {currentPatient && activeChild && (
+          {account.name && (account.api || activeChild) && (
             <a href="/patient/home" className="max-w-[9rem] truncate text-sm font-medium text-foreground transition-colors hover:text-primary">
-              {activeChild.name}&apos;s Hub
+              {account.hubLabel}
             </a>
           )}
-          {currentPatient && (
+          {demo && (
             <a href="/patient/growth-chart" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
               Growth Chart
             </a>
@@ -93,12 +97,12 @@ export function Navbar({ showBack = false, backHref, backLabel = 'Back' }: Navba
 
         {/* Right: Patient profile/login + Theme + Mobile menu */}
         <div className="flex items-center gap-2">
-          {currentPatient && (
+          {demo && (
             <div className="hidden md:block">
               <ChildSwitcher />
             </div>
           )}
-          {currentPatient ? (
+          {account.name ? (
             <div ref={profileRef} className="relative hidden md:block">
               <button
                 onClick={() => setProfileOpen(!profileOpen)}
@@ -110,14 +114,14 @@ export function Navbar({ showBack = false, backHref, backLabel = 'Back' }: Navba
                 aria-expanded={profileOpen}
               >
                 <User className="h-4 w-4" />
-                <span className="hidden sm:inline">{currentPatient.parentName.split(' ')[0]}</span>
+                <span className="hidden sm:inline">{account.name.split(' ')[0]}</span>
                 <ChevronDown className="h-3.5 w-3.5" />
               </button>
 
               {profileOpen && (
                 <div className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-border bg-card p-2 shadow-xl">
                   <a
-                    href="/patient/profile"
+                    href={account.profileHref}
                     onClick={() => setProfileOpen(false)}
                     className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-foreground transition-colors hover:bg-accent"
                   >
@@ -163,12 +167,12 @@ export function Navbar({ showBack = false, backHref, backLabel = 'Back' }: Navba
             <a href="/doctors" className="rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted">
               Find a Doctor
             </a>
-            {currentPatient && activeChild && (
+            {account.name && (account.api || activeChild) && (
               <a href="/patient/home" className="rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted">
-                {activeChild.name}&apos;s Hub
+                {account.hubLabel}
               </a>
             )}
-            {currentPatient && (
+            {demo && (
               <a href="/patient/growth-chart" className="rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted">
                 Growth Chart
               </a>
@@ -178,14 +182,16 @@ export function Navbar({ showBack = false, backHref, backLabel = 'Back' }: Navba
             </a>
 
             <div className="mt-1 border-t border-border pt-3">
-              {currentPatient ? (
+              {account.name ? (
                 <>
-                  <div className="px-1 pb-2">
-                    <ChildSwitcher />
-                  </div>
-                  <a href="/patient/profile" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted">
+                  {demo && (
+                    <div className="px-1 pb-2">
+                      <ChildSwitcher />
+                    </div>
+                  )}
+                  <a href={account.profileHref} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted">
                     <User className="h-4 w-4" />
-                    My Profile ({currentPatient.parentName.split(' ')[0]})
+                    My Profile ({account.name.split(' ')[0]})
                   </a>
                   <button
                     onClick={handleSignOut}
