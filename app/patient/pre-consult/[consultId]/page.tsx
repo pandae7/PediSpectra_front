@@ -1,6 +1,6 @@
 'use client'
 import { isApiMode } from '@/lib/api/client'
-import { ApiPatientComingSoon } from '@/components/patient/api-patient-pages'
+import { ApiPreconsultPage } from '@/components/patient/api-preconsult'
 
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
@@ -309,7 +309,12 @@ function MockPreConsultFormPage() {
   )
 }
 
-// Backend mode: not built on the live API yet.
+function ApiPreconsultRoute() {
+  const { consultId } = useParams<{ consultId: string }>()
+  return <ApiPreconsultPage appointmentId={consultId} />
+}
+
+// Backend mode: the live pre-consult form; otherwise the localStorage demo.
 export default function PreConsultFormPage() {
-  return isApiMode() ? <ApiPatientComingSoon title="Pre-consult form" /> : <MockPreConsultFormPage />
+  return isApiMode() ? <ApiPreconsultRoute /> : <MockPreConsultFormPage />
 }

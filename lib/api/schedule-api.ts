@@ -81,6 +81,8 @@ export interface ApiAppointment {
   subspeciality_name: string
   can_join: boolean
   payment_provider: string | null
+  preconsult_submitted: boolean
+  join_opens_at: string | null
 }
 
 export interface ApiDoctorAppointments {

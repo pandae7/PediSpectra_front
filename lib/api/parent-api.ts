@@ -1,5 +1,5 @@
 /** Parent login, sign-up, children and booking against the backend. */
-import { apiFetch, setToken } from './client'
+import { apiFetch, setToken, uploadToSignedUrl } from './client'
 import type { ApiMe } from './doctor-api'
 import type { ApiAppointment } from './schedule-api'
 
@@ -180,4 +180,73 @@ export async function bookNow(body: { child_id: string; doctor_id: string; subsp
     await releaseAppointment(held.id).catch(() => undefined)
     throw e
   }
+}
+
+// --- pre-consult form and files -----------------------------------------------------------------
+
+export interface ApiPatientDocument {
+  id: string
+  document_type: string
+  label: string
+  original_filename: string
+  content_type: string
+  size_bytes: number | null
+  created_at: string
+  view_url: string | null
+}
+
+export interface ApiPreconsult {
+  appointment_id: string
+  editable: boolean
+  form: { chief_complaint: string; answers: PreconsultAnswers; submitted_at: string; updated_at: string } | null
+  documents: ApiPatientDocument[]
+  document_types: { code: string; label: string; allowed_content_types: string[]; max_size_bytes: number }[]
+  max_files: number
+}
+
+export interface PreconsultAnswers {
+  duration?: string
+  current_medicines?: string
+  allergies?: string
+  vaccination_status?: string
+  other_notes?: string
+  weight_kg?: number
+  height_cm?: number
+}
+
+export function getPreconsult(appointmentId: string) {
+  return apiFetch<ApiPreconsult>(`/v1/appointments/${appointmentId}/preconsult`)
+}
+
+export function savePreconsult(appointmentId: string, chief_complaint: string, answers: PreconsultAnswers) {
+  return apiFetch<ApiPreconsult>(`/v1/appointments/${appointmentId}/preconsult`, {
+    method: 'PUT',
+    body: { chief_complaint, answers },
+  })
+}
+
+export async function uploadPatientFile(appointmentId: string, documentType: string, file: File) {
+  const start = await apiFetch<{ document: ApiPatientDocument; upload_url: string; upload_headers: Record<string, string> }>(
+    `/v1/appointments/${appointmentId}/documents`,
+    {
+      method: 'POST',
+      body: {
+        document_type: documentType,
+        filename: file.name,
+        content_type: file.type || 'application/octet-stream',
+        size_bytes: file.size,
+      },
+    },
+  )
+  await uploadToSignedUrl(start.upload_url, file, start.upload_headers)
+  await apiFetch<void>(`/v1/appointments/${appointmentId}/documents/${start.document.id}/confirm`, { method: 'POST' })
+}
+
+export function removePatientFile(appointmentId: string, documentId: string) {
+  return apiFetch<void>(`/v1/appointments/${appointmentId}/documents/${documentId}`, { method: 'DELETE' })
+}
+
+/** Doctor view of a consultation's pre-consult answers and files (each view is audited). */
+export function getDoctorPreconsult(appointmentId: string) {
+  return apiFetch<ApiPreconsult>(`/v1/doctors/me/appointments/${appointmentId}/preconsult`)
 }

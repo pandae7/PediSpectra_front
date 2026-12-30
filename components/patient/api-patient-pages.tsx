@@ -58,10 +58,32 @@ function AppointmentCard({ a }: { a: ApiAppointment }) {
           Rescheduling and refunds open soon; our team will contact you.
         </p>
       )}
-      {a.can_join && (
-        <span className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground opacity-70" title="Video calls are being connected">
-          <Video className="h-4 w-4" /> Join call
-        </span>
+      {(a.status === 'confirmed' || a.status === 'needs_reschedule') && new Date(a.ends_at).getTime() >= Date.now() && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {new Date(a.starts_at).getTime() > Date.now() && (
+            <Link
+              href={`/patient/pre-consult/${a.id}`}
+              className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-medium ${
+                a.preconsult_submitted ? 'border border-border text-foreground' : 'bg-primary text-primary-foreground'
+              }`}
+            >
+              <ClipboardList className="h-4 w-4" /> {a.preconsult_submitted ? 'Edit pre-consult form' : 'Fill pre-consult form'}
+            </Link>
+          )}
+          {a.status === 'confirmed' && (
+            <span
+              className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-medium ${
+                a.can_join ? 'bg-primary text-primary-foreground opacity-70' : 'border border-border text-muted-foreground'
+              }`}
+              title={a.can_join ? 'Video calls are being connected' : undefined}
+            >
+              <Video className="h-4 w-4" />
+              {a.can_join
+                ? 'Join call'
+                : `Join opens ${a.join_opens_at ? `${fmtDay(a.join_opens_at)}, ${fmtTime(a.join_opens_at)}` : '10 min before'}`}
+            </span>
+          )}
+        </div>
       )}
     </li>
   )
@@ -143,8 +165,7 @@ function Home({ child, index, parentName }: { child: ApiChild | null; index: num
 
       <section className="rounded-2xl border border-dashed border-border p-6">
         <h2 className="font-semibold text-foreground">Coming soon</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-4">
-          <Soon icon={<ClipboardList className="h-4 w-4" />} label="Pre-consult form" />
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <Soon icon={<FileText className="h-4 w-4" />} label="Prescriptions" />
           <Soon icon={<LineChart className="h-4 w-4" />} label="Growth chart" />
           <Soon icon={<MessageCircle className="h-4 w-4" />} label="Messages" />

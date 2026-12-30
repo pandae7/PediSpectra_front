@@ -39,6 +39,7 @@ function Booking({ doctorId, childrenList, active }: { doctorId: string; childre
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [booked, setBooked] = useState<ApiAppointment | null>(null)
+  const [paying, setPaying] = useState(false)
 
   const loadSlots = () =>
     getDoctorSlots(doctorId)
@@ -78,6 +79,7 @@ function Booking({ doctorId, childrenList, active }: { doctorId: string; childre
     } catch (e) {
       if (e instanceof ApiError && ['slot_unavailable', 'slot_taken', 'child_busy'].includes(e.code)) {
         setSlot(null)
+        setPaying(false)
         void loadSlots()
       }
       setError(errorMessage(e))
@@ -109,6 +111,31 @@ function Booking({ doctorId, childrenList, active }: { doctorId: string; childre
             Home
           </Link>
         </div>
+      </div>
+    )
+  }
+
+  if (paying && slot && child) {
+    return (
+      <div className="mx-auto max-w-md space-y-5">
+        <button onClick={() => setPaying(false)} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="h-4 w-4" /> Change time
+        </button>
+        <h1 className="text-2xl font-bold text-foreground">Review and pay</h1>
+        <div className="space-y-2 rounded-2xl border border-border bg-card p-5 text-sm">
+          <div className="flex justify-between gap-3"><span className="text-muted-foreground">Doctor</span><span className="text-right text-foreground">{doctor?.full_name}</span></div>
+          <div className="flex justify-between gap-3"><span className="text-muted-foreground">For</span><span className="text-right text-foreground">{childLabel(child)}</span></div>
+          <div className="flex justify-between gap-3"><span className="text-muted-foreground">Consultation</span><span className="text-right text-foreground">{chosenSub?.name}</span></div>
+          <div className="flex justify-between gap-3"><span className="text-muted-foreground">When</span><span className="text-right text-foreground">{fmtDay(slot.starts_at)}, {fmtTime(slot.starts_at)}</span></div>
+          <div className="flex justify-between gap-3 border-t border-border pt-2 text-base"><span className="font-semibold text-foreground">Fee</span><span className="font-bold text-primary">{fee !== null ? `₹${Math.round(fee / 100)}` : '—'}</span></div>
+        </div>
+        <p className="rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground">
+          Test mode: online payment (Razorpay) is not connected yet. Pressing Pay confirms the booking without taking any money.
+        </p>
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        <button onClick={book} disabled={busy} className="h-12 w-full rounded-xl bg-primary font-medium text-primary-foreground disabled:opacity-50">
+          {busy ? 'Booking...' : `Pay ${fee !== null ? `₹${Math.round(fee / 100)}` : ''} (test)`}
+        </button>
       </div>
     )
   }
@@ -244,13 +271,15 @@ function Booking({ doctorId, childrenList, active }: { doctorId: string; childre
 
       {error && <p className="text-sm text-destructive">{error}</p>}
       <button
-        onClick={book}
-        disabled={busy || !slot || !child || !sub}
+        onClick={() => {
+          setError('')
+          setPaying(true)
+        }}
+        disabled={!slot || !child || !sub}
         className="sticky bottom-4 h-12 w-full rounded-xl bg-primary font-medium text-primary-foreground shadow-lg disabled:opacity-50"
       >
-        {busy ? 'Booking...' : slot ? `Book ${fmtDay(slot.starts_at)}, ${fmtTime(slot.starts_at)}` : 'Pick a time'}
+        {slot ? `Continue: ${fmtDay(slot.starts_at)}, ${fmtTime(slot.starts_at)}` : 'Pick a time'}
       </button>
-      <p className="text-center text-xs text-muted-foreground">Payment is not taken yet: bookings are confirmed straight away for testing.</p>
     </div>
   )
 }
