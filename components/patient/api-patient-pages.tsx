@@ -171,6 +171,21 @@ function Home({ child, index, parentName }: { child: ApiChild | null; index: num
         </ul>
       </section>
 
+      {(items ?? []).some((a) => a.status === 'completed') && (
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-foreground">Recent consultations</h2>
+          <ul className="space-y-3">
+            {(items ?? [])
+              .filter((a) => a.status === 'completed')
+              .reverse()
+              .slice(0, 3)
+              .map((a) => (
+                <AppointmentCard key={a.id} a={a} />
+              ))}
+          </ul>
+        </section>
+      )}
+
       <section className="rounded-2xl border border-dashed border-border p-6">
         <h2 className="font-semibold text-foreground">Coming soon</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -206,6 +221,9 @@ function Consultations({ child }: { child: ApiChild | null }) {
   const visible = (items ?? []).filter((a) => a.status !== 'held')
   const upcoming = visible.filter((a) => new Date(a.ends_at).getTime() >= now && ['confirmed', 'needs_reschedule'].includes(a.status))
   const past = visible.filter((a) => !upcoming.includes(a)).reverse()
+  // History: consultations that happened (completed or missed). Cancelled ones are listed apart.
+  const history = past.filter((a) => a.status === 'completed' || a.status === 'no_show')
+  const cancelled = past.filter((a) => a.status === 'cancelled' || a.status === 'needs_reschedule')
   return (
     <>
       <div className="flex items-center justify-between gap-3">
@@ -225,11 +243,20 @@ function Consultations({ child }: { child: ApiChild | null }) {
           ))}
         </ul>
       </section>
-      {past.length > 0 && (
+      <section>
+        <h2 className="mb-3 font-semibold text-foreground">History</h2>
+        {items && history.length === 0 && <p className="text-sm text-muted-foreground">No completed consultations yet.</p>}
+        <ul className="space-y-3">
+          {history.map((a) => (
+            <AppointmentCard key={a.id} a={a} />
+          ))}
+        </ul>
+      </section>
+      {cancelled.length > 0 && (
         <section>
-          <h2 className="mb-3 font-semibold text-foreground">Past and cancelled</h2>
+          <h2 className="mb-3 font-semibold text-foreground">Cancelled</h2>
           <ul className="space-y-3">
-            {past.map((a) => (
+            {cancelled.map((a) => (
               <AppointmentCard key={a.id} a={a} />
             ))}
           </ul>

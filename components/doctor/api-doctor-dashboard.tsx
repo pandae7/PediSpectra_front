@@ -55,15 +55,23 @@ function daysSummary(weekdays: number[]): string {
   return days.map((d) => WEEKDAY_SHORT[d - 1]).join(', ')
 }
 
-function Stat({ icon, value, label }: { icon: ReactNode; value: number; label: string }) {
-  return (
-    <div className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5">
+function Stat({ icon, value, label, href }: { icon: ReactNode; value: number; label: string; href?: string }) {
+  const cls = `flex items-center gap-4 rounded-2xl border border-border bg-card p-5 ${href ? 'hover:border-primary/50' : ''}`
+  const body = (
+    <>
       <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-muted text-primary">{icon}</div>
       <div>
         <p className="text-2xl font-bold text-foreground">{value}</p>
         <p className="text-sm text-muted-foreground">{label}</p>
       </div>
-    </div>
+    </>
+  )
+  return href ? (
+    <Link href={href} className={cls}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
   )
 }
 
@@ -253,8 +261,8 @@ function Dashboard({ me }: { me: ApiDoctorMe }) {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat icon={<Calendar className="h-5 w-5" />} value={appts?.upcoming ?? 0} label="Upcoming" />
-        <Stat icon={<Users className="h-5 w-5" />} value={appts?.total ?? 0} label="Total consultations" />
-        <Stat icon={<Video className="h-5 w-5" />} value={appts?.completed ?? 0} label="Completed" />
+        <Stat icon={<Users className="h-5 w-5" />} value={appts?.total ?? 0} label="Total consultations" href="/doctor/history" />
+        <Stat icon={<Video className="h-5 w-5" />} value={appts?.completed ?? 0} label="Completed" href="/doctor/history" />
       </div>
 
       {(appts?.needs_reschedule ?? 0) > 0 && (
@@ -283,7 +291,7 @@ function Dashboard({ me }: { me: ApiDoctorMe }) {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Action href="#next" icon={<Calendar className="h-5 w-5" />} label="Upcoming" badge={pill(String(appts?.upcoming ?? 0), 'teal')} />
           <Action href="/doctor/availability" icon={<Clock className="h-5 w-5" />} label="Availability" badge={pill(daysSummary(weekdays ?? []), 'grey')} />
-          <Action icon={<History className="h-5 w-5" />} label="Patient history" badge={pill('Coming soon', 'grey')} />
+          <Action href="/doctor/history" icon={<History className="h-5 w-5" />} label="Patient history" badge={pill(String(appts?.completed ?? 0), 'teal')} />
           <Action icon={<Wallet className="h-5 w-5" />} label="Earnings" badge={pill('Coming soon', 'grey')} />
           <Action
             href="/doctor/profile"

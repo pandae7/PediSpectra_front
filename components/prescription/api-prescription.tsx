@@ -99,6 +99,24 @@ function toDocument(rx: ApiPrescription): { rx: Prescription; info: Prescription
   }
 }
 
+function pdfName(rx: ApiPrescription): string {
+  const name = (rx.content.patient?.full_name ?? 'Child').split(' ')[0].replace(/[^A-Za-z0-9]/g, '')
+  const day = (rx.issued_at ?? rx.updated_at).slice(0, 10)
+  return `Prescription_${name || 'Child'}_${day}${rx.version > 1 ? `_v${rx.version}` : ''}`
+}
+
+/** The browser's Save as PDF uses the page title as the file name. */
+function TitleWhileShown({ title }: { title: string }) {
+  useEffect(() => {
+    const before = document.title
+    document.title = title
+    return () => {
+      document.title = before
+    }
+  }, [title])
+  return null
+}
+
 export function ApiPrescriptionView({ appointmentId, role, backHref }: { appointmentId: string; role: 'parent' | 'doctor'; backHref: string }) {
   const [rx, setRx] = useState<ApiPrescription | null | undefined>(undefined)
   const [error, setError] = useState('')
@@ -129,6 +147,8 @@ export function ApiPrescriptionView({ appointmentId, role, backHref }: { appoint
   }
   const doc = toDocument(rx)
   return (
+    <>
+    <TitleWhileShown title={pdfName(rx)} />
     <div className="min-h-screen bg-muted/30 px-3 py-6 print:bg-white print:p-0">
       <div className="mx-auto mb-4 flex max-w-[210mm] flex-col gap-3 print:hidden">
         <div className="flex items-center justify-between gap-3">
@@ -152,6 +172,7 @@ export function ApiPrescriptionView({ appointmentId, role, backHref }: { appoint
         <PrescriptionDocument rx={doc.rx} info={doc.info} />
       </div>
     </div>
+    </>
   )
 }
 
@@ -161,7 +182,7 @@ const EMPTY_MED: ApiMedicine = { medicine: '', dosage: '', frequency: '', durati
 const inputCls =
   'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20'
 
-export function ApiPrescriptionEditor({ appointmentId }: { appointmentId: string; kids?: ApiChild[] }) {
+export function ApiPrescriptionEditor({ appointmentId, compact = false }: { appointmentId: string; compact?: boolean; kids?: ApiChild[] }) {
   const router = useRouter()
   const [form, setForm] = useState<PrescriptionBody>({
     diagnosis: '',
@@ -235,8 +256,14 @@ export function ApiPrescriptionEditor({ appointmentId }: { appointmentId: string
     setError('')
     try {
       await saveDoctorPrescription(appointmentId, body())
-      await issueDoctorPrescription(appointmentId)
-      router.push(`/doctor/prescription/${appointmentId}`)
+      const issuedRx = await issueDoctorPrescription(appointmentId)
+      if (compact) {
+        setCurrent(issuedRx)
+        setMessage('Issued. The parent can now see and download it.')
+        setBusy(false)
+      } else {
+        router.push(`/doctor/prescription/${appointmentId}`)
+      }
     } catch (e) {
       setError(errorMessage(e))
       setBusy(false)
@@ -245,18 +272,33 @@ export function ApiPrescriptionEditor({ appointmentId }: { appointmentId: string
 
   if (!loaded) return error ? <p className="p-6 text-destructive">{error}</p> : <p className="p-6 text-sm text-muted-foreground">Loading...</p>
   const issued = current?.status === 'issued'
+  const two = compact ? '' : 'sm:grid-cols-2'
+  const six = compact ? '' : 'sm:grid-cols-6'
 
   return (
-    <div className="min-h-screen bg-background px-4 py-6">
-      <div className="mx-auto max-w-4xl space-y-5">
-        <Link href="/doctor/dashboard" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-4 w-4" /> Dashboard
-        </Link>
+    <div className={compact ? '' : 'min-h-screen bg-background px-4 py-6'}>
+      <div className={compact ? 'space-y-4' : 'mx-auto max-w-4xl space-y-5'}>
+        {!compact && (
+          <Link href="/doctor/dashboard" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="h-4 w-4" /> Dashboard
+          </Link>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold text-foreground">Prescription</h1>
+          {!compact && <h1 className="text-2xl font-bold text-foreground">Prescription</h1>}
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-medium ${
+              issued ? 'bg-primary/15 text-primary' : current ? 'bg-amber-500/15 text-amber-600' : 'bg-muted text-muted-foreground'
+            }`}
+          >
+            {issued && current?.issued_at
+              ? `Issued to parent on ${fmtDay(current.issued_at)}, ${fmtTime(current.issued_at)} (v${current.version})`
+              : current
+                ? 'Draft: not sent to the parent yet'
+                : 'Not started'}
+          </span>
           {current && (
-            <Link href={`/doctor/prescription/${appointmentId}`} className="text-sm text-primary hover:underline">
-              Preview {issued ? 'issued' : 'draft'} (version {current.version})
+            <Link href={`/doctor/prescription/${appointmentId}`} target={compact ? '_blank' : undefined} className="text-sm text-primary hover:underline">
+              Preview PDF
             </Link>
           )}
         </div>
@@ -266,8 +308,8 @@ export function ApiPrescriptionEditor({ appointmentId }: { appointmentId: string
           </p>
         )}
 
-        <section className="grid gap-4 rounded-2xl border border-border bg-card p-6 sm:grid-cols-2">
-          <label className="sm:col-span-2 text-sm font-medium text-foreground">
+        <section className={`grid gap-4 rounded-2xl border border-border bg-card ${compact ? 'p-4' : 'p-6'} ${two}`}>
+          <label className={`${compact ? '' : 'sm:col-span-2'} text-sm font-medium text-foreground`}>
             Diagnosis / assessment <span className="text-destructive">*</span>
             <input className={`${inputCls} mt-1.5`} maxLength={500} value={form.diagnosis} onChange={set('diagnosis')} />
           </label>
@@ -296,8 +338,8 @@ export function ApiPrescriptionEditor({ appointmentId }: { appointmentId: string
         <section className="space-y-3 rounded-2xl border border-border bg-card p-6">
           <h2 className="font-semibold text-foreground">Medicines</h2>
           {form.medicines.map((m, i) => (
-            <div key={i} className="grid gap-2 rounded-xl border border-border p-3 sm:grid-cols-6">
-              <input className={`${inputCls} sm:col-span-2`} placeholder={`${i + 1}. Medicine (generic name)`} value={m.medicine} onChange={(e) => setMed(i, 'medicine', e.target.value)} />
+            <div key={i} className={`grid gap-2 rounded-xl border border-border p-3 ${six}`}>
+              <input className={`${inputCls} ${compact ? '' : 'sm:col-span-2'}`} placeholder={`${i + 1}. Medicine (generic name)`} value={m.medicine} onChange={(e) => setMed(i, 'medicine', e.target.value)} />
               <input className={inputCls} placeholder="Dosage" value={m.dosage} onChange={(e) => setMed(i, 'dosage', e.target.value)} />
               <input className={inputCls} placeholder="Frequency" value={m.frequency} onChange={(e) => setMed(i, 'frequency', e.target.value)} />
               <input className={inputCls} placeholder="Duration" value={m.duration} onChange={(e) => setMed(i, 'duration', e.target.value)} />
@@ -306,7 +348,7 @@ export function ApiPrescriptionEditor({ appointmentId }: { appointmentId: string
                 <option value="before">Before food</option>
                 <option value="after">After food</option>
               </select>
-              <input className={`${inputCls} sm:col-span-5`} placeholder="Instructions" value={m.instructions} onChange={(e) => setMed(i, 'instructions', e.target.value)} />
+              <input className={`${inputCls} ${compact ? '' : 'sm:col-span-5'}`} placeholder="Instructions" value={m.instructions} onChange={(e) => setMed(i, 'instructions', e.target.value)} />
               <button
                 onClick={() => setForm((f) => ({ ...f, medicines: f.medicines.filter((_, j) => j !== i) }))}
                 className="flex items-center justify-center gap-1 rounded-lg border border-border text-sm text-muted-foreground hover:text-destructive"

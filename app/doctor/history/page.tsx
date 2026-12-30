@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiDoctorHistory } from '@/components/doctor/api-doctor-history'
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
@@ -6,7 +8,7 @@ import { ArrowLeft, Bell, Calendar, Edit, FileText, History, Save, X } from 'luc
 import { useDoctor } from '@/lib/doctor-context'
 import { Navbar } from '@/components/layout/navbar'
 
-export default function DoctorHistoryPage() {
+function MockDoctorHistoryPage() {
   const router = useRouter()
   const { currentDoctor, getCompleted, completeConsultation, isLoading } = useDoctor()
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -180,4 +182,9 @@ export default function DoctorHistoryPage() {
       </div>
     </div>
   )
+}
+
+// Backend mode: completed consultations from the live API; otherwise the localStorage demo.
+export default function DoctorHistoryPage() {
+  return isApiMode() ? <ApiDoctorHistory /> : <MockDoctorHistoryPage />
 }

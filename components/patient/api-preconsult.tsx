@@ -1,7 +1,6 @@
 'use client'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { ArrowLeft, CheckCircle2, FileUp, Paperclip, Trash2 } from 'lucide-react'
 import { errorMessage } from '@/lib/api/client'
 import {
@@ -34,7 +33,6 @@ function Field({ label, required, children }: { label: string; required?: boolea
 type FormText = { chief: string; duration: string; medicines: string; allergies: string; vaccination: string; notes: string; weight: string; height: string }
 
 function Form({ appointmentId, kids: childrenList }: { appointmentId: string; kids: ApiChild[] }) {
-  const router = useRouter()
   const [appt, setAppt] = useState<ApiAppointment | null>(null)
   const [data, setData] = useState<ApiPreconsult | null>(null)
   const [f, setF] = useState<FormText>({ chief: '', duration: '', medicines: '', allergies: '', vaccination: '', notes: '', weight: '', height: '' })
@@ -156,7 +154,19 @@ function Form({ appointmentId, kids: childrenList }: { appointmentId: string; ki
           For {appt.child.nickname || appt.child.full_name} with {appt.doctor.name} on {fmtDay(appt.starts_at)}, {fmtTime(appt.starts_at)}.
           The doctor reads this before the call.
         </p>
-        {locked && <p className="mt-2 text-sm text-amber-600">The consultation has started, so this form can no longer be changed.</p>}
+        {locked && (
+          <p className="mt-2 rounded-lg bg-amber-500/10 p-3 text-sm text-foreground">
+            {appt.status === 'completed'
+              ? 'This consultation is complete, so the form is read-only.'
+              : `The consultation started at ${fmtTime(appt.starts_at)} on ${fmtDay(appt.starts_at)}, so the form is read-only.`}
+          </p>
+        )}
+        {!locked && data.form && (
+          <p className="mt-2 flex items-center gap-2 rounded-lg bg-primary/10 p-3 text-sm text-foreground">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+            Sent to the doctor. You can keep changing it until the consultation starts.
+          </p>
+        )}
       </div>
 
       <section className="space-y-4 rounded-2xl border border-border bg-card p-6">
@@ -193,7 +203,7 @@ function Form({ appointmentId, kids: childrenList }: { appointmentId: string; ki
             </button>
             {saved && (
               <span className="flex items-center gap-1 text-sm text-primary">
-                <CheckCircle2 className="h-4 w-4" /> Sent to the doctor
+                <CheckCircle2 className="h-4 w-4" /> Saved
               </span>
             )}
           </div>
@@ -204,7 +214,7 @@ function Form({ appointmentId, kids: childrenList }: { appointmentId: string; ki
         <div>
           <h2 className="font-semibold text-foreground">Reports and photos</h2>
           <p className="text-sm text-muted-foreground">
-            Earlier prescriptions, lab reports, or photos of a rash. Up to {data.max_files} files. Only you and this doctor can see them.
+            Earlier prescriptions, lab reports, or photos of a rash. Each file is sent to the doctor as soon as you add it. Up to {data.max_files} files; only you and this doctor can see them.
           </p>
         </div>
         <ul className="space-y-2">
@@ -258,9 +268,6 @@ function Form({ appointmentId, kids: childrenList }: { appointmentId: string; ki
         )}
       </section>
       {error && <p className="text-sm text-destructive">{error}</p>}
-      <button onClick={() => router.push('/patient/consultations')} className="text-sm text-muted-foreground hover:text-foreground">
-        Done
-      </button>
     </div>
   )
 }

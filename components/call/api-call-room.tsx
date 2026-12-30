@@ -29,11 +29,13 @@ export function CallRoom({
   role,
   backHref,
   side,
+  wideSide = false,
 }: {
   appointmentId: string
   role: 'parent' | 'doctor'
   backHref: string
   side?: ReactNode
+  wideSide?: boolean
 }) {
   const [join, setJoin] = useState<ApiJoin | null>(null)
   const [error, setError] = useState('')
@@ -90,7 +92,11 @@ export function CallRoom({
             </div>
           )}
         </div>
-        {side && <aside className="w-full border-t border-border p-4 lg:w-96 lg:border-l lg:border-t-0">{side}</aside>}
+        {side && (
+          <aside className={`w-full overflow-y-auto border-t border-border p-4 lg:max-h-[calc(100vh-57px)] lg:border-l lg:border-t-0 ${wideSide ? 'lg:w-[30rem]' : 'lg:w-96'}`}>
+            {side}
+          </aside>
+        )}
       </div>
     </div>
   )
