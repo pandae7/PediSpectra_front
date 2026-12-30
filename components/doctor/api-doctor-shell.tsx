@@ -14,6 +14,7 @@ export interface DoctorShellApi {
 
 const NAV = [
   { href: '/doctor/dashboard', label: 'Dashboard' },
+  { href: '/doctor/availability', label: 'Availability' },
   { href: '/doctor/profile', label: 'My profile' },
 ]
 

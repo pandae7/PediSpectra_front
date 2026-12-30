@@ -178,6 +178,21 @@ export async function logout() {
 
 // --- doctor self-service ------------------------------------------------------------------------
 
+export interface ApiLegalDocument {
+  code: string
+  version: string
+  title: string
+  sha256: string
+  size_bytes: number
+  download_url: string
+  expires_in_seconds: number
+}
+
+/** Current published version of a legal document, with a short-lived link to the locked PDF. */
+export function getLegalDocument(code: string) {
+  return apiFetch<ApiLegalDocument>(`/v1/legal/${encodeURIComponent(code)}`)
+}
+
 export function getReference() {
   return apiFetch<ApiReference>('/v1/search/reference')
 }
