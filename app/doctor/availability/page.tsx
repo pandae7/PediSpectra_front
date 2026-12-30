@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { ArrowLeft, Check, Clock } from 'lucide-react'
 import { useDoctor } from '@/lib/doctor-context'
 import { cn } from '@/lib/utils'
+import { isApiMode } from '@/lib/api/client'
+import { ApiDoctorAvailability } from '@/components/doctor/api-doctor-availability'
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -21,7 +23,7 @@ function generateTimeSlots(): string[] {
 
 const TIME_SLOTS = generateTimeSlots()
 
-export default function DoctorAvailabilityPage() {
+function MockDoctorAvailabilityPage() {
   const router = useRouter()
   const { currentDoctor, isLoading } = useDoctor()
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -166,4 +168,9 @@ export default function DoctorAvailabilityPage() {
       </div>
     </div>
   )
+}
+
+// Backend mode (NEXT_PUBLIC_DATA_SOURCE=api) uses the live schedule; otherwise the localStorage demo.
+export default function DoctorAvailabilityPage() {
+  return isApiMode() ? <ApiDoctorAvailability /> : <MockDoctorAvailabilityPage />
 }

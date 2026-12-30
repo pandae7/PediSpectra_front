@@ -33,7 +33,13 @@ function MockDoctorLayout({ children }: { children: ReactNode }) {
 }
 
 /** Backend-mode pages. Each checks the login itself; dashboard and profile also require approval. */
-const API_PAGES = ['/doctor/onboarding', '/doctor/waiting-room', '/doctor/dashboard', '/doctor/profile']
+const API_PAGES = [
+  '/doctor/onboarding',
+  '/doctor/waiting-room',
+  '/doctor/dashboard',
+  '/doctor/profile',
+  '/doctor/availability',
+]
 
 /**
  * Backend mode: the rest of the doctor portal (consultations, availability, ...) still runs on demo

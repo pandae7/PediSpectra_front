@@ -63,6 +63,9 @@ export function AdminGate({ children }: { children: ReactNode }) {
                 <Link href="/admin/change-requests" className="rounded-lg px-3 py-2 hover:text-foreground">
                   Change requests
                 </Link>
+                <Link href="/admin/holidays" className="rounded-lg px-3 py-2 hover:text-foreground">
+                  Holidays
+                </Link>
               </nav>
               <span className="hidden lg:inline">{me.email}</span>
               <button onClick={signOut} className="flex h-9 items-center gap-2 rounded-lg border border-border px-3 hover:text-foreground">
