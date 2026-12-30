@@ -3,8 +3,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, Heart, Mail } from 'lucide-react'
 import { ApiError, errorMessage } from '@/lib/api/client'
-import { requestOtp } from '@/lib/api/doctor-api'
-import { getParentMe, verifyParentOtp } from '@/lib/api/parent-api'
+import { getParentMe, requestParentOtp, verifyParentOtp } from '@/lib/api/parent-api'
 
 const inputCls =
   'h-11 w-full rounded-lg border border-border bg-background px-3 text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20'
@@ -35,7 +34,7 @@ export function ApiPatientLogin() {
     setBusy(true)
     setError('')
     try {
-      await requestOtp(email.trim())
+      await requestParentOtp(email.trim())
       setSent(true)
       setCode('')
     } catch (e) {
