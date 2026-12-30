@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiPatientComingSoon } from '@/components/patient/api-patient-pages'
 
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
@@ -299,10 +301,15 @@ function PreConsultFormContent() {
   )
 }
 
-export default function PreConsultFormPage() {
+function MockPreConsultFormPage() {
   return (
     <ConsultAccessGate>
       <PreConsultFormContent />
     </ConsultAccessGate>
   )
+}
+
+// Backend mode: not built on the live API yet.
+export default function PreConsultFormPage() {
+  return isApiMode() ? <ApiPatientComingSoon title="Pre-consult form" /> : <MockPreConsultFormPage />
 }

@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiPatientComingSoon } from '@/components/patient/api-patient-pages'
 
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useParams } from 'next/navigation'
@@ -255,7 +257,7 @@ function PatientConsultRoomContent() {
   )
 }
 
-export default function PatientConsultRoomPage() {
+function MockPatientConsultRoomPage() {
   return (
     <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-background"><p className="text-muted-foreground">Loading...</p></div>}>
       <ConsultAccessGate>
@@ -263,4 +265,9 @@ export default function PatientConsultRoomPage() {
       </ConsultAccessGate>
     </Suspense>
   )
+}
+
+// Backend mode: not built on the live API yet.
+export default function PatientConsultRoomPage() {
+  return isApiMode() ? <ApiPatientComingSoon title="Video consultation" /> : <MockPatientConsultRoomPage />
 }

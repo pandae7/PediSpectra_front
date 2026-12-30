@@ -1,6 +1,7 @@
 'use client'
 import { isApiMode } from '@/lib/api/client'
 import { searchDoctors, toDoctorProfile } from '@/lib/api/doctor-api'
+import { fmtDay, fmtTime, getNextAvailable, todayIST } from '@/lib/api/schedule-api'
 
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
@@ -13,7 +14,12 @@ import { cn } from '@/lib/utils'
 
 const CITIES = ['All Locations', 'Bangalore', 'Chennai', 'Hyderabad', 'Mumbai', 'Delhi', 'Mysuru', 'Hubli', 'Mangaluru', 'Pune', 'Kolkata', 'Kochi']
 
-function DoctorCard({ doc }: { doc: DoctorProfile }) {
+function nextLabel(iso: string): string {
+  const day = new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+  return `${day === todayIST() ? 'Today' : fmtDay(iso)}, ${fmtTime(iso)}`
+}
+
+function DoctorCard({ doc, next }: { doc: DoctorProfile; next?: string | null }) {
   const [imgFailed, setImgFailed] = useState(false)
 
   return (
@@ -50,6 +56,9 @@ function DoctorCard({ doc }: { doc: DoctorProfile }) {
             <MapPin className="h-3 w-3" />
             {doc.city} · {doc.workingHospital}
           </div>
+          {next !== undefined && (
+            <p className="mt-1.5 text-xs text-primary">{next ? `Next available: ${nextLabel(next)}` : 'No slots this week'}</p>
+          )}
         </div>
       </div>
     </a>
@@ -61,6 +70,7 @@ function DoctorsListContent() {
   const subspecialityParam = searchParams.get('subspeciality') || ''
 
   const [doctors, setDoctors] = useState<DoctorProfile[]>([])
+  const [nextFree, setNextFree] = useState<Record<string, string | null>>({})
   const [selectedCity, setSelectedCity] = useState('All Locations')
   const [filterSubspeciality, setFilterSubspeciality] = useState(
     SUBSPECIALITIES.includes(subspecialityParam) ? subspecialityParam : ''
@@ -72,7 +82,11 @@ function DoctorsListContent() {
     if (isApiMode()) {
       // Backend mode: only real, approved doctors. No demo profiles.
       searchDoctors()
-        .then((r) => setDoctors(r.items.map(toDoctorProfile)))
+        .then((r) => {
+          setDoctors(r.items.map(toDoctorProfile))
+          // Loaded separately so it never slows the list down.
+          if (r.items.length) getNextAvailable(r.items.slice(0, 50).map((d) => d.id)).then(setNextFree).catch(() => undefined)
+        })
         .catch(() => setDoctors([]))
       return
     }
@@ -238,7 +252,7 @@ function DoctorsListContent() {
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
                 {filtered.map((doc) => (
-                  <DoctorCard key={doc.id} doc={doc} />
+                  <DoctorCard key={doc.id} doc={doc} next={isApiMode() ? (doc.id in nextFree ? nextFree[doc.id] : undefined) : undefined} />
                 ))}
               </div>
             )}

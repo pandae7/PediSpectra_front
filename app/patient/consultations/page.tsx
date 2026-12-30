@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiPatientConsultations } from '@/components/patient/api-patient-pages'
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
@@ -9,7 +11,7 @@ import { Footer } from '@/components/layout/footer'
 import { ChildContextBar } from '@/components/patient/child-context-bar'
 import { usePatient } from '@/lib/patient-context'
 
-export default function PatientConsultationsPage() {
+function MockPatientConsultationsPage() {
   const router = useRouter()
   const { currentPatient, activeChild, isLoading } = usePatient()
   const [consultations, setConsultations] = useState<Consultation[]>([])
@@ -204,4 +206,9 @@ export default function PatientConsultationsPage() {
       <Footer />
     </div>
   )
+}
+
+// Backend mode (NEXT_PUBLIC_DATA_SOURCE=api) uses the live API; otherwise the localStorage demo.
+export default function PatientConsultationsPage() {
+  return isApiMode() ? <ApiPatientConsultations /> : <MockPatientConsultationsPage />
 }

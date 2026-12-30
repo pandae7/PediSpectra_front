@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiPatientComingSoon } from '@/components/patient/api-patient-pages'
 
 import { useState, useEffect, useRef } from 'react'
 import { useParams } from 'next/navigation'
@@ -143,10 +145,15 @@ function PatientMessagesContent() {
   )
 }
 
-export default function PatientMessagesPage() {
+function MockPatientMessagesPage() {
   return (
     <ConsultAccessGate>
       <PatientMessagesContent />
     </ConsultAccessGate>
   )
+}
+
+// Backend mode: not built on the live API yet.
+export default function PatientMessagesPage() {
+  return isApiMode() ? <ApiPatientComingSoon title="Messages" /> : <MockPatientMessagesPage />
 }

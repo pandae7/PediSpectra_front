@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiPatientComingSoon } from '@/components/patient/api-patient-pages'
 
 import { useState, useEffect, Suspense } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -248,10 +250,15 @@ function PaymentContent() {
   )
 }
 
-export default function PaymentPage() {
+function MockPaymentPage() {
   return (
     <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-background"><p className="text-muted-foreground">Loading...</p></div>}>
       <PaymentContent />
     </Suspense>
   )
+}
+
+// Backend mode: not built on the live API yet.
+export default function PaymentPage() {
+  return isApiMode() ? <ApiPatientComingSoon title="Payment" /> : <MockPaymentPage />
 }

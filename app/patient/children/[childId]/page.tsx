@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiChildEditorPage } from '@/components/patient/api-patient-pages'
 
 import { useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
@@ -9,7 +11,7 @@ import { ChildForm, type ChildFormValues } from '@/components/patient/child-form
 import { usePatient } from '@/lib/patient-context'
 import { getAgeYears } from '@/lib/child-age'
 
-export default function EditChildPage() {
+function MockEditChildPage() {
   const params = useParams()
   const childId = params.childId as string
   const router = useRouter()
@@ -105,4 +107,14 @@ export default function EditChildPage() {
       <Footer />
     </div>
   )
+}
+
+function ApiEditChild() {
+  const { childId } = useParams<{ childId: string }>()
+  return <ApiChildEditorPage childId={childId} />
+}
+
+// Backend mode (NEXT_PUBLIC_DATA_SOURCE=api) uses the live API; otherwise the localStorage demo.
+export default function EditChildPage() {
+  return isApiMode() ? <ApiEditChild /> : <MockEditChildPage />
 }
