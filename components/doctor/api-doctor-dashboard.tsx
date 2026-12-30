@@ -172,6 +172,9 @@ function ConsultationRow({ a }: { a: ApiAppointment }) {
         <button onClick={() => setOpen((o) => !o)} className="mt-1 text-xs text-primary hover:underline">
           {open ? 'Hide pre-consult form' : a.preconsult_submitted ? 'View pre-consult form' : 'Pre-consult form (not filled yet)'}
         </button>
+        <Link href={`/doctor/post-consult/${a.id}`} className="ml-3 mt-1 text-xs text-primary hover:underline">
+          {a.prescription_issued ? 'Prescription issued' : 'Write prescription'}
+        </Link>
       </div>
       <div className="shrink-0 text-right">
         <p className="font-semibold text-foreground">{isToday ? 'Today' : fmtDay(a.starts_at)}</p>

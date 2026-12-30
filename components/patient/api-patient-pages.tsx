@@ -49,6 +49,11 @@ function AppointmentCard({ a }: { a: ApiAppointment }) {
         </div>
         <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs ${s.cls}`}>{s.text}</span>
       </div>
+      {a.prescription_issued && (
+        <Link href={`/patient/prescription/${a.id}`} className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">
+          <FileText className="h-4 w-4" /> View prescription
+        </Link>
+      )}
       {a.status === 'needs_reschedule' && (
         <p className="mt-3 flex items-start gap-2 rounded-lg bg-amber-500/10 p-2.5 text-xs text-foreground">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
@@ -168,8 +173,7 @@ function Home({ child, index, parentName }: { child: ApiChild | null; index: num
 
       <section className="rounded-2xl border border-dashed border-border p-6">
         <h2 className="font-semibold text-foreground">Coming soon</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          <Soon icon={<FileText className="h-4 w-4" />} label="Prescriptions" />
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Soon icon={<LineChart className="h-4 w-4" />} label="Growth chart" />
           <Soon icon={<MessageCircle className="h-4 w-4" />} label="Messages" />
         </div>

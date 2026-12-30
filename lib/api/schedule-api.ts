@@ -84,6 +84,7 @@ export interface ApiAppointment {
   preconsult_submitted: boolean
   join_opens_at: string | null
   demo_join: boolean
+  prescription_issued: boolean
 }
 
 export interface ApiDoctorAppointments {

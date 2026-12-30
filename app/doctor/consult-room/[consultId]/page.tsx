@@ -572,6 +572,9 @@ function ApiDoctorRoom() {
         <div className="rounded-2xl border border-border bg-card pt-4">
           <p className="px-5 pb-2 text-sm font-semibold text-foreground">Pre-consult form</p>
           <PreconsultPanel id={consultId} />
+          <a href={`/doctor/post-consult/${consultId}`} target="_blank" rel="noreferrer" className="mx-5 mb-4 flex h-10 items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground">
+            Write prescription
+          </a>
         </div>
       }
     />

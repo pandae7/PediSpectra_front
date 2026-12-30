@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiPrescriptionEditor } from '@/components/prescription/api-prescription'
 
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
@@ -65,7 +67,7 @@ const EMPTY_FORM: FormState = {
   mode: 'video',
 }
 
-export default function DoctorPostConsultPage() {
+function MockDoctorPostConsultPage() {
   const router = useRouter()
   const params = useParams()
   const consultId = params.consultId as string
@@ -380,4 +382,13 @@ export default function DoctorPostConsultPage() {
       </div>
     </div>
   )
+}
+
+function ApiRoute() {
+  const { consultId } = useParams<{ consultId: string }>()
+  return <ApiPrescriptionEditor appointmentId={consultId} />
+}
+
+export default function DoctorPostConsultPage() {
+  return isApiMode() ? <ApiRoute /> : <MockDoctorPostConsultPage />
 }
