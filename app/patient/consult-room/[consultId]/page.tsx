@@ -1,6 +1,6 @@
 'use client'
 import { isApiMode } from '@/lib/api/client'
-import { ApiPatientComingSoon } from '@/components/patient/api-patient-pages'
+import { CallRoom } from '@/components/call/api-call-room'
 
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useParams } from 'next/navigation'
@@ -267,7 +267,12 @@ function MockPatientConsultRoomPage() {
   )
 }
 
-// Backend mode: not built on the live API yet.
+function ApiParentRoom() {
+  const { consultId } = useParams<{ consultId: string }>()
+  return <CallRoom appointmentId={consultId} role="parent" backHref="/patient/consultations" />
+}
+
+// Backend mode: the live video call; otherwise the localStorage demo.
 export default function PatientConsultRoomPage() {
-  return isApiMode() ? <ApiPatientComingSoon title="Video consultation" /> : <MockPatientConsultRoomPage />
+  return isApiMode() ? <ApiParentRoom /> : <MockPatientConsultRoomPage />
 }

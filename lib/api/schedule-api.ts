@@ -83,6 +83,7 @@ export interface ApiAppointment {
   payment_provider: string | null
   preconsult_submitted: boolean
   join_opens_at: string | null
+  demo_join: boolean
 }
 
 export interface ApiDoctorAppointments {

@@ -1,4 +1,7 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { CallRoom } from '@/components/call/api-call-room'
+import { PreconsultPanel } from '@/components/doctor/api-doctor-dashboard'
 
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
@@ -28,7 +31,7 @@ interface DoctorNotes {
   summary: string
 }
 
-export default function DoctorConsultRoomPage() {
+function MockDoctorConsultRoomPage() {
   const router = useRouter()
   const params = useParams()
   const consultId = params.consultId as string
@@ -556,4 +559,26 @@ function NoteField({
       />
     </div>
   )
+}
+
+function ApiDoctorRoom() {
+  const { consultId } = useParams<{ consultId: string }>()
+  return (
+    <CallRoom
+      appointmentId={consultId}
+      role="doctor"
+      backHref="/doctor/dashboard"
+      side={
+        <div className="rounded-2xl border border-border bg-card pt-4">
+          <p className="px-5 pb-2 text-sm font-semibold text-foreground">Pre-consult form</p>
+          <PreconsultPanel id={consultId} />
+        </div>
+      }
+    />
+  )
+}
+
+// Backend mode: the live video call with the parent's pre-consult form alongside.
+export default function DoctorConsultRoomPage() {
+  return isApiMode() ? <ApiDoctorRoom /> : <MockDoctorConsultRoomPage />
 }

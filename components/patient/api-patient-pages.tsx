@@ -70,18 +70,21 @@ function AppointmentCard({ a }: { a: ApiAppointment }) {
               <ClipboardList className="h-4 w-4" /> {a.preconsult_submitted ? 'Edit pre-consult form' : 'Fill pre-consult form'}
             </Link>
           )}
-          {a.status === 'confirmed' && (
-            <span
-              className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-medium ${
-                a.can_join ? 'bg-primary text-primary-foreground opacity-70' : 'border border-border text-muted-foreground'
-              }`}
-              title={a.can_join ? 'Video calls are being connected' : undefined}
-            >
-              <Video className="h-4 w-4" />
-              {a.can_join
-                ? 'Join call'
-                : `Join opens ${a.join_opens_at ? `${fmtDay(a.join_opens_at)}, ${fmtTime(a.join_opens_at)}` : '10 min before'}`}
-            </span>
+          {a.status === 'confirmed' &&
+            (a.can_join ? (
+              <Link href={`/patient/consult-room/${a.id}`} className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">
+                <Video className="h-4 w-4" /> Join call
+              </Link>
+            ) : (
+              <span className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-muted-foreground">
+                <Video className="h-4 w-4" />
+                {`Join opens ${a.join_opens_at ? `${fmtDay(a.join_opens_at)}, ${fmtTime(a.join_opens_at)}` : '10 min before'}`}
+              </span>
+            ))}
+          {a.status === 'confirmed' && a.demo_join && !a.can_join && (
+            <Link href={`/patient/consult-room/${a.id}`} className="text-xs text-primary underline">
+              Join now (demo)
+            </Link>
           )}
         </div>
       )}

@@ -105,7 +105,7 @@ const ANSWER_LABELS: Record<string, string> = {
   height_cm: 'Height (cm)',
 }
 
-function PreconsultPanel({ id }: { id: string }) {
+export function PreconsultPanel({ id }: { id: string }) {
   const [data, setData] = useState<ApiPreconsult | null>(null)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -178,10 +178,15 @@ function ConsultationRow({ a }: { a: ApiAppointment }) {
         <p className="text-sm text-muted-foreground">
           {fmtTime(a.starts_at)} · {a.slot_minutes} min
         </p>
-        {a.can_join && (
-          <span className="mt-1.5 inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground opacity-70" title="Video calls are being connected">
+        {a.status === 'confirmed' && a.can_join && (
+          <Link href={`/doctor/consult-room/${a.id}`} className="mt-1.5 inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground">
             <Video className="h-4 w-4" /> Join call
-          </span>
+          </Link>
+        )}
+        {a.status === 'confirmed' && a.demo_join && !a.can_join && (
+          <Link href={`/doctor/consult-room/${a.id}`} className="mt-1.5 block text-xs text-primary underline">
+            Join now (demo)
+          </Link>
         )}
       </div>
     </div>
