@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiPatientComingSoon } from '@/components/patient/api-patient-pages'
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
@@ -9,7 +11,7 @@ import { ChildAvatar } from '@/components/layout/child-avatar'
 import { usePatient } from '@/lib/patient-context'
 import { formatAge } from '@/lib/child-age'
 
-export default function PatientProfilePage() {
+function MockPatientProfilePage() {
   const router = useRouter()
   const { currentPatient, activeChild, setActiveChild, isLoading, updateCurrentPatient } = usePatient()
   const [editingCity, setEditingCity] = useState(false)
@@ -178,4 +180,9 @@ export default function PatientProfilePage() {
       <Footer />
     </div>
   )
+}
+
+// Backend mode: not built on the live API yet.
+export default function PatientProfilePage() {
+  return isApiMode() ? <ApiPatientComingSoon title="Your profile" /> : <MockPatientProfilePage />
 }

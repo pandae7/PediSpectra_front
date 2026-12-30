@@ -39,6 +39,10 @@ const API_PAGES = [
   '/doctor/dashboard',
   '/doctor/profile',
   '/doctor/availability',
+  '/doctor/consult-room',
+  '/doctor/post-consult',
+  '/doctor/prescription',
+  '/doctor/history',
 ]
 
 /**

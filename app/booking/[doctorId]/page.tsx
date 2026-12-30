@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiBooking } from '@/components/patient/api-booking'
 
 import { useState, useEffect, Suspense } from 'react'
 import { useParams, useRouter } from 'next/navigation'
@@ -256,10 +258,20 @@ function BookingContent() {
   )
 }
 
-export default function BookingPage() {
+function MockBookingPage() {
   return (
     <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-background"><p className="text-muted-foreground">Loading...</p></div>}>
       <BookingContent />
     </Suspense>
   )
+}
+
+function ApiBookingRoute() {
+  const { doctorId } = useParams<{ doctorId: string }>()
+  return <ApiBooking doctorId={doctorId} />
+}
+
+// Backend mode books against the live API (payment bypassed for now); otherwise the localStorage demo.
+export default function BookingPage() {
+  return isApiMode() ? <ApiBookingRoute /> : <MockBookingPage />
 }

@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiPatientHome } from '@/components/patient/api-patient-pages'
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
@@ -99,7 +101,7 @@ interface Todo {
   badge?: string
 }
 
-export default function ChildHomePage() {
+function MockChildHomePage() {
   const router = useRouter()
   const { currentPatient, activeChild, isLoading } = usePatient()
   const [consultations, setConsultations] = useState<Consultation[]>([])
@@ -424,4 +426,9 @@ export default function ChildHomePage() {
       <SymptomChat />
     </div>
   )
+}
+
+// Backend mode (NEXT_PUBLIC_DATA_SOURCE=api) uses the live API; otherwise the localStorage demo.
+export default function ChildHomePage() {
+  return isApiMode() ? <ApiPatientHome /> : <MockChildHomePage />
 }

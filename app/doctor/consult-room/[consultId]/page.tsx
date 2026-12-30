@@ -1,4 +1,8 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { CallRoom } from '@/components/call/api-call-room'
+import { PreconsultPanel } from '@/components/doctor/api-doctor-dashboard'
+import { ApiPrescriptionEditor } from '@/components/prescription/api-prescription'
 
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
@@ -28,7 +32,7 @@ interface DoctorNotes {
   summary: string
 }
 
-export default function DoctorConsultRoomPage() {
+function MockDoctorConsultRoomPage() {
   const router = useRouter()
   const params = useParams()
   const consultId = params.consultId as string
@@ -556,4 +560,44 @@ function NoteField({
       />
     </div>
   )
+}
+
+function ApiDoctorRoom() {
+  const { consultId } = useParams<{ consultId: string }>()
+  const [tab, setTab] = useState<'preconsult' | 'prescription'>('preconsult')
+  return (
+    <CallRoom
+      appointmentId={consultId}
+      role="doctor"
+      backHref="/doctor/dashboard"
+      wideSide
+      side={
+        <div className="space-y-3">
+          <div className="flex gap-1 rounded-xl bg-muted/40 p-1 text-sm">
+            {(['preconsult', 'prescription'] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => setTab(t)}
+                className={`flex-1 rounded-lg py-2 ${tab === t ? 'bg-card font-medium text-foreground shadow-sm' : 'text-muted-foreground'}`}
+              >
+                {t === 'preconsult' ? 'Pre-consult' : 'Prescription'}
+              </button>
+            ))}
+          </div>
+          {/* Both stay mounted so switching tabs never loses typed notes. */}
+          <div className={tab === 'preconsult' ? 'rounded-2xl border border-border bg-card pt-4' : 'hidden'}>
+            <PreconsultPanel id={consultId} />
+          </div>
+          <div className={tab === 'prescription' ? '' : 'hidden'}>
+            <ApiPrescriptionEditor appointmentId={consultId} compact />
+          </div>
+        </div>
+      }
+    />
+  )
+}
+
+// Backend mode: the live video call with the parent's pre-consult form alongside.
+export default function DoctorConsultRoomPage() {
+  return isApiMode() ? <ApiDoctorRoom /> : <MockDoctorConsultRoomPage />
 }

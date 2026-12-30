@@ -231,19 +231,12 @@ export default function DoctorProfilePage() {
                   <p className="text-2xl font-bold text-primary">₹{getPlatformFee(doctor.subspeciality)}</p>
                   <p className="text-xs text-muted-foreground">Video · {getConsultDuration(doctor.subspeciality)}</p>
                   <p className="mt-1 text-[11px] text-muted-foreground">Fee set by platform · Free follow-up within 3 days (GP) / 5 days (specialist) · Blood-report follow-up ₹250 within 10 days</p>
-                  {isApiMode() ? (
-                    // Parent sign-in and booking open after WhatsApp OTP approval.
-                    <span className="mt-3 inline-flex h-11 items-center rounded-xl border border-border px-5 text-sm font-medium text-muted-foreground">
-                      Bookings open soon
-                    </span>
-                  ) : (
-                    <a
+                  <a
                       href={`/booking/${doctor.id}`}
                       className="mt-3 inline-flex h-11 items-center rounded-xl bg-primary px-5 font-semibold text-primary-foreground transition-opacity hover:opacity-90"
                     >
                       Book Appointment
                     </a>
-                  )}
                 </div>
               </div>
 

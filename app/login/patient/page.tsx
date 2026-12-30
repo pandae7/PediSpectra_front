@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiPatientLogin } from '@/components/patient/api-patient-login'
 
 import { useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -432,7 +434,7 @@ function PatientLoginContent() {
   )
 }
 
-export default function PatientLoginPage() {
+function MockPatientLoginPage() {
   return (
     <Suspense
       fallback={
@@ -444,4 +446,9 @@ export default function PatientLoginPage() {
       <PatientLoginContent />
     </Suspense>
   )
+}
+
+// Backend mode: real email code for parents (invite-only for now); otherwise the localStorage demo.
+export default function PatientLoginPage() {
+  return isApiMode() ? <ApiPatientLogin /> : <MockPatientLoginPage />
 }

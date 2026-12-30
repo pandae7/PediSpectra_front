@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiPatientComingSoon } from '@/components/patient/api-patient-pages'
 
 import { useState } from 'react'
 import { Info, Plus, Trash2 } from 'lucide-react'
@@ -20,7 +22,7 @@ function todayISO() {
 const inputCls =
   'h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20'
 
-export default function GrowthChartPage() {
+function MockGrowthChartPage() {
   const { currentPatient, activeChild, updateCurrentPatient, isLoading } = usePatient()
 
   const [date, setDate] = useState(todayISO())
@@ -219,4 +221,9 @@ export default function GrowthChartPage() {
       <Footer />
     </div>
   )
+}
+
+// Backend mode: not built on the live API yet.
+export default function GrowthChartPage() {
+  return isApiMode() ? <ApiPatientComingSoon title="Growth chart" /> : <MockGrowthChartPage />
 }

@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { ApiChildEditorPage } from '@/components/patient/api-patient-pages'
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
@@ -9,7 +11,7 @@ import { usePatient } from '@/lib/patient-context'
 import { getAgeYears } from '@/lib/child-age'
 import type { Child } from '@/lib/patient-data'
 
-export default function NewChildPage() {
+function MockNewChildPage() {
   const router = useRouter()
   const { currentPatient, isLoading, updateCurrentPatient, setActiveChild } = usePatient()
 
@@ -59,4 +61,9 @@ export default function NewChildPage() {
       <Footer />
     </div>
   )
+}
+
+// Backend mode (NEXT_PUBLIC_DATA_SOURCE=api) uses the live API; otherwise the localStorage demo.
+export default function NewChildPage() {
+  return isApiMode() ? <ApiChildEditorPage /> : <MockNewChildPage />
 }

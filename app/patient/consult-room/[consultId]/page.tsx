@@ -1,4 +1,6 @@
 'use client'
+import { isApiMode } from '@/lib/api/client'
+import { CallRoom } from '@/components/call/api-call-room'
 
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useParams } from 'next/navigation'
@@ -255,7 +257,7 @@ function PatientConsultRoomContent() {
   )
 }
 
-export default function PatientConsultRoomPage() {
+function MockPatientConsultRoomPage() {
   return (
     <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-background"><p className="text-muted-foreground">Loading...</p></div>}>
       <ConsultAccessGate>
@@ -263,4 +265,14 @@ export default function PatientConsultRoomPage() {
       </ConsultAccessGate>
     </Suspense>
   )
+}
+
+function ApiParentRoom() {
+  const { consultId } = useParams<{ consultId: string }>()
+  return <CallRoom appointmentId={consultId} role="parent" backHref="/patient/consultations" />
+}
+
+// Backend mode: the live video call; otherwise the localStorage demo.
+export default function PatientConsultRoomPage() {
+  return isApiMode() ? <ApiParentRoom /> : <MockPatientConsultRoomPage />
 }

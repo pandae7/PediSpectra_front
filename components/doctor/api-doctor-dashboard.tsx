@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState, type ReactNode } from 'react'
+import { getDoctorPreconsult, type ApiPreconsult } from '@/lib/api/parent-api'
 import Link from 'next/link'
 import {
   AlertTriangle,
@@ -54,15 +55,23 @@ function daysSummary(weekdays: number[]): string {
   return days.map((d) => WEEKDAY_SHORT[d - 1]).join(', ')
 }
 
-function Stat({ icon, value, label }: { icon: ReactNode; value: number; label: string }) {
-  return (
-    <div className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5">
+function Stat({ icon, value, label, href }: { icon: ReactNode; value: number; label: string; href?: string }) {
+  const cls = `flex items-center gap-4 rounded-2xl border border-border bg-card p-5 ${href ? 'hover:border-primary/50' : ''}`
+  const body = (
+    <>
       <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-muted text-primary">{icon}</div>
       <div>
         <p className="text-2xl font-bold text-foreground">{value}</p>
         <p className="text-sm text-muted-foreground">{label}</p>
       </div>
-    </div>
+    </>
+  )
+  return href ? (
+    <Link href={href} className={cls}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
   )
 }
 
@@ -94,11 +103,72 @@ const pill = (text: string, tone: 'teal' | 'grey' | 'amber') => (
   </span>
 )
 
+const ANSWER_LABELS: Record<string, string> = {
+  duration: 'Since',
+  current_medicines: 'Medicines given',
+  allergies: 'Allergies',
+  vaccination_status: 'Vaccinations',
+  other_notes: 'Other notes',
+  weight_kg: 'Weight (kg)',
+  height_cm: 'Height (cm)',
+}
+
+export function PreconsultPanel({ id }: { id: string }) {
+  const [data, setData] = useState<ApiPreconsult | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    getDoctorPreconsult(id)
+      .then(setData)
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load the form.'))
+  }, [id])
+  if (error) return <p className="px-5 pb-4 text-sm text-destructive">{error}</p>
+  if (!data) return <p className="px-5 pb-4 text-sm text-muted-foreground">Loading...</p>
+  return (
+    <div className="space-y-2 px-5 pb-4 text-sm">
+      {data.form ? (
+        <>
+          <p className="text-foreground">
+            <span className="font-medium">Main concern: </span>
+            {data.form.chief_complaint}
+          </p>
+          {Object.entries(data.form.answers).map(([k, v]) => (
+            <p key={k} className="text-muted-foreground">
+              <span className="text-foreground">{ANSWER_LABELS[k] ?? k}: </span>
+              {String(v)}
+            </p>
+          ))}
+        </>
+      ) : (
+        <p className="text-muted-foreground">The parent has not filled the form yet.</p>
+      )}
+      {data.documents.length > 0 && (
+        <ul className="space-y-1 pt-1">
+          {data.documents.map((d) => (
+            <li key={d.id}>
+              {d.view_url ? (
+                <a href={d.view_url} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+                  {d.label}: {d.original_filename}
+                </a>
+              ) : (
+                <span className="text-muted-foreground">
+                  {d.label}: {d.original_filename}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 function ConsultationRow({ a }: { a: ApiAppointment }) {
+  const [open, setOpen] = useState(false)
   const isToday = new Date(a.starts_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) === todayIST()
   const name = a.child.nickname ? `${a.child.full_name.split(' ')[0]} (${a.child.nickname})` : a.child.full_name
   return (
-    <li className="flex items-center justify-between gap-3 px-5 py-4">
+    <li>
+    <div className="flex items-center justify-between gap-3 px-5 py-4">
       <div className="min-w-0">
         <p className="font-semibold text-foreground">
           {name}, {ageLabel(a.child.date_of_birth)}
@@ -107,18 +177,31 @@ function ConsultationRow({ a }: { a: ApiAppointment }) {
           Parent: {a.parent.name} · {a.subspeciality_name}
           {a.status === 'needs_reschedule' && <span className="ml-2 text-amber-600">· waiting for parent to reschedule</span>}
         </p>
+        <button onClick={() => setOpen((o) => !o)} className="mt-1 text-xs text-primary hover:underline">
+          {open ? 'Hide pre-consult form' : a.preconsult_submitted ? 'View pre-consult form' : 'Pre-consult form (not filled yet)'}
+        </button>
+        <Link href={`/doctor/post-consult/${a.id}`} className="ml-3 mt-1 text-xs text-primary hover:underline">
+          {a.prescription_issued ? 'Prescription issued' : 'Write prescription'}
+        </Link>
       </div>
       <div className="shrink-0 text-right">
         <p className="font-semibold text-foreground">{isToday ? 'Today' : fmtDay(a.starts_at)}</p>
         <p className="text-sm text-muted-foreground">
           {fmtTime(a.starts_at)} · {a.slot_minutes} min
         </p>
-        {a.can_join && (
-          <span className="mt-1.5 inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground opacity-70" title="Video calls are being connected">
+        {a.status === 'confirmed' && a.can_join && (
+          <Link href={`/doctor/consult-room/${a.id}`} className="mt-1.5 inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground">
             <Video className="h-4 w-4" /> Join call
-          </span>
+          </Link>
+        )}
+        {a.status === 'confirmed' && a.demo_join && !a.can_join && (
+          <Link href={`/doctor/consult-room/${a.id}`} className="mt-1.5 block text-xs text-primary underline">
+            Join now (demo)
+          </Link>
         )}
       </div>
+    </div>
+    {open && <PreconsultPanel id={a.id} />}
     </li>
   )
 }
@@ -178,8 +261,8 @@ function Dashboard({ me }: { me: ApiDoctorMe }) {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat icon={<Calendar className="h-5 w-5" />} value={appts?.upcoming ?? 0} label="Upcoming" />
-        <Stat icon={<Users className="h-5 w-5" />} value={appts?.total ?? 0} label="Total consultations" />
-        <Stat icon={<Video className="h-5 w-5" />} value={appts?.completed ?? 0} label="Completed" />
+        <Stat icon={<Users className="h-5 w-5" />} value={appts?.total ?? 0} label="Total consultations" href="/doctor/history" />
+        <Stat icon={<Video className="h-5 w-5" />} value={appts?.completed ?? 0} label="Completed" href="/doctor/history" />
       </div>
 
       {(appts?.needs_reschedule ?? 0) > 0 && (
@@ -208,7 +291,7 @@ function Dashboard({ me }: { me: ApiDoctorMe }) {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Action href="#next" icon={<Calendar className="h-5 w-5" />} label="Upcoming" badge={pill(String(appts?.upcoming ?? 0), 'teal')} />
           <Action href="/doctor/availability" icon={<Clock className="h-5 w-5" />} label="Availability" badge={pill(daysSummary(weekdays ?? []), 'grey')} />
-          <Action icon={<History className="h-5 w-5" />} label="Patient history" badge={pill('Coming soon', 'grey')} />
+          <Action href="/doctor/history" icon={<History className="h-5 w-5" />} label="Patient history" badge={pill(String(appts?.completed ?? 0), 'teal')} />
           <Action icon={<Wallet className="h-5 w-5" />} label="Earnings" badge={pill('Coming soon', 'grey')} />
           <Action
             href="/doctor/profile"
