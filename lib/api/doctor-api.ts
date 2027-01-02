@@ -19,17 +19,52 @@ export interface ApiMe {
   verification_status: VerificationStatus | null
 }
 
+/** Doctor, or allied health professional (psychology, nutrition, therapy and similar). */
+export type PractitionerKind = 'doctor' | 'allied_health'
+export type PractitionerTitle = 'ms' | 'mrs' | 'mr'
+
 export interface ApiReference {
-  subspecialities: { slug: string; name: string; fee_paise: number | null }[]
-  councils: { code: string; name: string }[]
+  subspecialities: { slug: string; name: string; kind?: PractitionerKind; fee_paise: number | null }[]
+  councils: { code: string; name: string; kind?: PractitionerKind }[]
+  /** Allied health professions and the registration bodies each may choose. */
+  professions?: { code: string; name: string; registration_bodies: string[] }[]
   doctor_document_types: {
     code: string
     label: string
     is_required: boolean
     allowed_content_types: string[]
     max_size_bytes: number
+    /** null: both kinds upload it. */
+    practitioner_kind?: PractitionerKind | null
   }[]
   doctor_agreements: Record<string, string>
+  /** Version "unpublished" until the allied health agreement is published. */
+  allied_health_agreements?: Record<string, string>
+}
+
+/** Items of a reference list that apply to a practitioner kind (rows without a kind: doctor). */
+export function forKind<T extends { kind?: PractitionerKind }>(items: T[], kind: PractitionerKind): T[] {
+  return items.filter((i) => (i.kind ?? 'doctor') === kind)
+}
+
+/** Document types a practitioner of this kind uploads. */
+export function documentTypesFor(ref: ApiReference, kind: PractitionerKind): ApiReference['doctor_document_types'] {
+  return ref.doctor_document_types.filter((d) => {
+    const k = d.practitioner_kind ?? null
+    return k === null || k === kind
+  })
+}
+
+const TITLES: Record<PractitionerTitle, string> = { ms: 'Ms', mrs: 'Mrs', mr: 'Mr' }
+
+/** Name as parents see it. Doctors' names already carry "Dr."; allied health get Ms, Mrs or Mr. */
+export function practitionerName(p: {
+  full_name: string
+  kind?: PractitionerKind
+  title?: PractitionerTitle | null
+}): string {
+  if (p.kind === 'allied_health' && p.title) return `${TITLES[p.title]} ${p.full_name}`
+  return p.full_name
 }
 
 export interface ApiDocument {
@@ -48,6 +83,10 @@ export interface ApiDoctorMe {
   id: string
   email: string | null
   phone: string | null
+  kind?: PractitionerKind
+  title?: PractitionerTitle | null
+  /** Profession name, allied health only. */
+  profession?: string | null
   full_name: string
   years_experience: number
   pg_college: string | null
@@ -119,6 +158,9 @@ export interface ApiNotification {
 
 export interface ApiDoctorPublic {
   id: string
+  kind?: PractitionerKind
+  title?: PractitionerTitle | null
+  profession?: string | null
   full_name: string
   years_experience: number
   pg_college: string | null
@@ -134,6 +176,11 @@ export interface ApiDoctorPublic {
 }
 
 export interface DoctorRegisterBody {
+  kind?: PractitionerKind
+  /** Allied health only. */
+  title?: PractitionerTitle
+  /** Allied health only. */
+  profession_code?: string
   full_name: string
   years_experience: number
   pg_college?: string
@@ -291,7 +338,7 @@ export function toDoctorProfile(d: ApiDoctorPublic): DoctorProfile {
   const x = d.profile_extras ?? {}
   return {
     id: d.id,
-    name: d.full_name,
+    name: practitionerName(d),
     subspeciality: primary?.name ?? '',
     yearsExperience: d.years_experience,
     pgCollege: d.pg_college ?? '',

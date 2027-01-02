@@ -109,6 +109,15 @@ export function childLabel(child: ApiChild): string {
 
 // --- auth -----------------------------------------------------------------------------------------
 
+/** Ask for a parent login code. A new email is refused here while sign-up is invite-only. */
+export function requestParentOtp(email: string) {
+  return apiFetch<{ message: string; expires_in_seconds: number }>('/v1/auth/otp/request', {
+    method: 'POST',
+    body: { email, role: 'parent' },
+  })
+}
+
+
 export async function verifyParentOtp(email: string, code: string) {
   const res = await apiFetch<{ user: ApiMe; is_new_user: boolean; token: string }>('/v1/auth/otp/verify', {
     method: 'POST',
