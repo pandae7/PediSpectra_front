@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, CheckCircle2, UserRound } from 'lucide-react'
 import { ApiError, errorMessage } from '@/lib/api/client'
-import { getPublicDoctor, type ApiDoctorPublic } from '@/lib/api/doctor-api'
+import { getPublicDoctor, practitionerName, type ApiDoctorPublic } from '@/lib/api/doctor-api'
 import { bookNow, childLabel, type ApiChild } from '@/lib/api/parent-api'
 import { fmtDay, fmtTime, getDoctorSlots, type ApiAppointment, type ApiDay, type ApiSlot } from '@/lib/api/schedule-api'
 import { ApiPatientShell, ChildAvatar } from '@/components/patient/api-patient-shell'
@@ -123,7 +123,7 @@ function Booking({ doctorId, childrenList, active }: { doctorId: string; childre
         </button>
         <h1 className="text-2xl font-bold text-foreground">Review and pay</h1>
         <div className="space-y-2 rounded-2xl border border-border bg-card p-5 text-sm">
-          <div className="flex justify-between gap-3"><span className="text-muted-foreground">Doctor</span><span className="text-right text-foreground">{doctor?.full_name}</span></div>
+          <div className="flex justify-between gap-3"><span className="text-muted-foreground">Doctor</span><span className="text-right text-foreground">{doctor ? practitionerName(doctor) : ''}</span></div>
           <div className="flex justify-between gap-3"><span className="text-muted-foreground">For</span><span className="text-right text-foreground">{childLabel(child)}</span></div>
           <div className="flex justify-between gap-3"><span className="text-muted-foreground">Consultation</span><span className="text-right text-foreground">{chosenSub?.name}</span></div>
           <div className="flex justify-between gap-3"><span className="text-muted-foreground">When</span><span className="text-right text-foreground">{fmtDay(slot.starts_at)}, {fmtTime(slot.starts_at)}</span></div>
@@ -158,7 +158,7 @@ function Booking({ doctorId, childrenList, active }: { doctorId: string; childre
             </div>
           )}
           <div>
-            <p className="font-semibold text-foreground">{doctor.full_name}</p>
+            <p className="font-semibold text-foreground">{practitionerName(doctor)}</p>
             <p className="text-sm text-muted-foreground">
               {chosenSub?.name ?? ''}
               {fee !== null ? ` · ₹${Math.round(fee / 100)}` : ''}

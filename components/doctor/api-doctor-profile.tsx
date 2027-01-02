@@ -6,6 +6,7 @@ import { errorMessage } from '@/lib/api/client'
 import { changeLines } from '@/lib/api/change-request-format'
 import {
   cancelChangeRequest,
+  forKind,
   getReference,
   removeDoctorPhoto,
   requestChange,
@@ -21,6 +22,16 @@ const inputCls =
 const areaCls =
   'w-full rounded-lg border border-border bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20'
 const PHOTO_TYPES = 'image/jpeg,image/png,image/webp'
+
+/** Registration bodies this practitioner may choose: doctor councils for doctors; for allied
+ * health, the bodies allowed for their profession. */
+function allowedCouncils(ref: ApiReference, me: ApiDoctorMe): ApiReference['councils'] {
+  const kind = me.kind ?? 'doctor'
+  const list = forKind(ref.councils, kind)
+  if (kind !== 'allied_health') return list
+  const profession = ref.professions?.find((p) => p.name === me.profession)
+  return profession ? list.filter((c) => profession.registration_bodies.includes(c.code)) : list
+}
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -367,10 +378,10 @@ function VerifiedDetails({ me, reload }: { me: ApiDoctorMe; reload: () => Promis
             <Field label="Name">
               <input className={inputCls} maxLength={100} value={form.full_name} onChange={set('full_name')} />
             </Field>
-            <Field label="Subspeciality">
+            <Field label={me.kind === 'allied_health' ? 'Area of health' : 'Subspeciality'}>
               <select className={inputCls} value={form.subspeciality} onChange={set('subspeciality')}>
                 {!ref && <option value={form.subspeciality}>{primary?.name ?? 'Loading...'}</option>}
-                {ref?.subspecialities.map((s) => (
+                {ref && forKind(ref.subspecialities, me.kind ?? 'doctor').map((s) => (
                   <option key={s.slug} value={s.slug}>
                     {s.name}
                   </option>
@@ -391,10 +402,10 @@ function VerifiedDetails({ me, reload }: { me: ApiDoctorMe; reload: () => Promis
                 onChange={(e) => setForm((f) => ({ ...f, years_experience: e.target.value.replace(/\D/g, '').slice(0, 2) }))}
               />
             </Field>
-            <Field label="Registering council">
+            <Field label={me.kind === 'allied_health' ? 'Registering body' : 'Registering council'}>
               <select className={inputCls} value={form.council_code} onChange={set('council_code')}>
                 {!ref && <option value={form.council_code}>{reg?.council_name ?? 'Loading...'}</option>}
-                {ref?.councils.map((c) => (
+                {ref && allowedCouncils(ref, me).map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.name}
                   </option>

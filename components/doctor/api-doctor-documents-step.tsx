@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { Stethoscope } from 'lucide-react'
 import { ApiError, errorMessage } from '@/lib/api/client'
 import {
+  documentTypesFor,
   getDoctorMe,
   getReference,
   submitForReview,
@@ -87,7 +88,7 @@ export function ApiDoctorDocumentsStep() {
           </div>
         </div>
 
-        <ApiDoctorDocuments types={ref.doctor_document_types} documents={me.documents} onUploaded={() => void load()} />
+        <ApiDoctorDocuments types={documentTypesFor(ref, me.kind ?? 'doctor')} documents={me.documents} onUploaded={() => void load()} />
 
         {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
         <button
